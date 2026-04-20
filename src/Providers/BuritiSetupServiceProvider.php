@@ -1,0 +1,25 @@
+<?php
+
+namespace iEducar\Packages\BuritiSetup\Providers;
+
+use iEducar\Packages\BuritiSetup\Console\Commands\IeducarMatriculas;
+use iEducar\Packages\BuritiSetup\Console\Commands\IeducarSetup;
+use Illuminate\Support\ServiceProvider;
+
+class BuritiSetupServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        //
+    }
+
+    public function boot(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                IeducarSetup::class,
+                IeducarMatriculas::class,
+            ]);
+        }
+    }
+}

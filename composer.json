@@ -1,0 +1,41 @@
+{
+    "name": "buriti/i-educar-setup-package",
+    "description": "Comandos ieducar:setup e ieducar:matriculas com perfis municipais (slug) para o i-Educar.",
+    "version": "1.0.0",
+    "type": "library",
+    "license": "GPL-2.0-or-later",
+    "keywords": [
+        "ieducar",
+        "setup",
+        "matriculas",
+        "buriti"
+    ],
+    "authors": [
+        {
+            "name": "Buriti"
+        }
+    ],
+    "require": {
+        "php": ">=8.3",
+        "illuminate/support": "^11.0|^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "iEducar\\Packages\\BuritiSetup\\": "src/",
+            "iEducar\\Packages\\BuritiSetup\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "iEducar\\Packages\\BuritiSetup\\Providers\\BuritiSetupServiceProvider"
+            ]
+        },
+        "ieducar": {
+            "compatible": ["2.10", "2.11"]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
