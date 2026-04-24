@@ -1,7 +1,5 @@
+# Documentação executiva local (não versionada). Modelos: *.template.md
+/DOC-EXECUTIVO-PACOTE.md
+/src/cidades/*/DOC-EXECUTIVO.md
+
 /vendor/
-/.phpunit.cache/
-/.idea/
-/.vscode/
-composer.lock
-*.log
-.DS_Store

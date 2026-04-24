@@ -3,11 +3,13 @@
 namespace iEducar\Packages\BuritiSetup;
 
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\BelemPaSetupSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\CentralBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\FormosaDoRioPretoBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\FortalezaCeSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItaparicaBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItamariBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\PortoAlegreRsSetupSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\SaubaraBaSetupSeeder;
 
 /**
  * Perfis cidade-UF para o comando `ieducar:setup`.
@@ -78,6 +80,20 @@ final class IeducarSetupProfiles
                 'description' => 'Ajustes e complementos específicos para a rede de Formosa do Rio Preto/BA.',
                 'extra_seeders' => [
                     FormosaDoRioPretoBaSetupSeeder::class,
+                ],
+            ],
+            'saubara-ba' => [
+                'label' => 'Saubara (BA)',
+                'description' => 'Regra conceitual S/A/T/I, trimestres com datas municipais, escolas por CSV, perfis e AEE geral.',
+                'extra_seeders' => [
+                    SaubaraBaSetupSeeder::class,
+                ],
+            ],
+            'central-ba' => [
+                'label' => 'Central (BA)',
+                'description' => 'Regra quantitativa (média e presença), trimestres, escolas por CSV, perfis e AEE geral.',
+                'extra_seeders' => [
+                    CentralBaSetupSeeder::class,
                 ],
             ],
         ];

@@ -8,17 +8,25 @@ use App\Models\LegacySchool;
 use Database\Seeders\SeederMaster;
 use iEducar\Packages\BuritiSetup\IeducarSetupProfiles;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
 
 class IeducarSetup extends Command
 {
     protected $signature = 'ieducar:setup
-                            {cidade-uf=default-br : Slug cidade-UF (ex.: default-br, itamari-ba, belem-pa, formosa-do-rio-preto-ba)}';
+                            {cidade-uf=default-br : Slug cidade-UF (ex.: default-br, itamari-ba, saubara-ba, central-ba)}
+                            {--skip-master : Não executa o SeederMaster (apenas os seeders municipais do perfil)}';
 
     protected $description = 'Configura o i-Educar por perfil cidade-UF: padrão nacional (default-br) + rotinas municipais opcionais';
 
     public function handle(): int
     {
+        if (App::environment('production')) {
+            $this->error('Comando recusado em APP_ENV=production. Use homologação ou outro ambiente.');
+
+            return self::FAILURE;
+        }
+
         $cidadeUf = strtolower(trim((string) $this->argument('cidade-uf')));
         $profiles = IeducarSetupProfiles::all();
 
@@ -45,17 +53,26 @@ class IeducarSetup extends Command
         $startTime = microtime(true);
 
         $extra = $profile['extra_seeders'] ?? [];
-        $steps = 1 + count($extra);
+        $skipMaster = (bool) $this->option('skip-master');
+        $steps = ($skipMaster ? 0 : 1) + count($extra);
+        if ($steps === 0) {
+            $this->warn('Nada a executar (skip-master sem seeders municipais).');
+
+            return self::SUCCESS;
+        }
+
         $bar = $this->output->createProgressBar($steps);
         $bar->start();
 
         try {
-            $this->call('db:seed', ['--class' => SeederMaster::class]);
-            $bar->advance();
-            Log::channel('daily')->info('SeederMaster executado com sucesso', ['cidade_uf' => $cidadeUf]);
+            if (!$skipMaster) {
+                $this->call('db:seed', ['--class' => SeederMaster::class, '--force' => true]);
+                $bar->advance();
+                Log::channel('daily')->info('SeederMaster executado com sucesso', ['cidade_uf' => $cidadeUf]);
+            }
 
             foreach ($extra as $seederClass) {
-                $this->call('db:seed', ['--class' => $seederClass]);
+                $this->call('db:seed', ['--class' => $seederClass, '--force' => true]);
                 $bar->advance();
                 Log::channel('daily')->info('Seeder municipal executado', [
                     'cidade_uf' => $cidadeUf,
