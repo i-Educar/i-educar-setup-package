@@ -29,6 +29,9 @@ trait MunicipalSetupSupport
             $this->call(MunicipalAeeGeralSeeder::class);
         }
 
+        // Após o AEE (quando aplicável), garante a sequência correta de anos/séries para enturmação (infantil/fundamental).
+        $this->call(GerarSequenciaEnturmacaoCursosSeeder::class);
+
         $this->call(CalendarioEscolarSeeder::class);
     }
 }

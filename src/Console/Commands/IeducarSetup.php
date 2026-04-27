@@ -7,6 +7,7 @@ use App\Models\LegacyGrade;
 use App\Models\LegacySchool;
 use Database\Seeders\SeederMaster;
 use iEducar\Packages\BuritiSetup\IeducarSetupProfiles;
+use iEducar\Packages\BuritiSetup\Shared\GerarSequenciaEnturmacaoCursosSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
@@ -67,6 +68,8 @@ class IeducarSetup extends Command
         try {
             if (!$skipMaster) {
                 $this->call('db:seed', ['--class' => SeederMaster::class, '--force' => true]);
+                // O SeederMaster executa AEE no ano vigente; em seguida garantimos a sequência de enturmação (infantil/fundamental).
+                $this->call('db:seed', ['--class' => GerarSequenciaEnturmacaoCursosSeeder::class, '--force' => true]);
                 $bar->advance();
                 Log::channel('daily')->info('SeederMaster executado com sucesso', ['cidade_uf' => $cidadeUf]);
             }
