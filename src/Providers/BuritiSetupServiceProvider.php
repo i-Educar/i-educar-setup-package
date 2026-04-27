@@ -3,6 +3,7 @@
 namespace iEducar\Packages\BuritiSetup\Providers;
 
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarMatriculas;
+use iEducar\Packages\BuritiSetup\Console\Commands\IeducarSequenciaEnturmacao;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarSetup;
 use Illuminate\Support\ServiceProvider;
 
@@ -19,6 +20,7 @@ class BuritiSetupServiceProvider extends ServiceProvider
             $this->commands([
                 IeducarSetup::class,
                 IeducarMatriculas::class,
+                IeducarSequenciaEnturmacao::class,
             ]);
         }
     }

@@ -16,9 +16,7 @@ php artisan ieducar:setup {cidade-uf=default-br} {--skip-master} {--force-produc
 
 ### Argumento
 
-| Nome        | Padrão       | Descrição                                                                                      |
-| ----------- | ------------ | ---------------------------------------------------------------------------------------------- |
-| `cidade-uf` | `default-br` | Slug do perfil (minúsculas, hífen). Lista em [`PERFIS-MUNICIPAIS.md`](PERFIS-MUNICIPAIS.md).  |
+- `cidade-uf` (padrão: `default-br`): slug do perfil (minúsculas, hífen). Lista em [`PERFIS-MUNICIPAIS.md`](PERFIS-MUNICIPAIS.md).
 
 ### Comportamento
 
@@ -48,10 +46,8 @@ php artisan ieducar:matriculas {--por-turma=10} {--force}
 
 ### Opções
 
-| Opção          | Padrão    | Descrição                                                                                                   |
-| -------------  | --------- | ----------------------------------------------------------------------------------------------------------- |
-| `--por-turma`  | `10`      | Quantidade máxima de novas matrículas **por turma** (entre **1** e **50**). Respeita vagas (`max_aluno`).  |
-| `--force`      | desligado | Se informado, processa anos letivos **mesmo** quando já existem matrículas ativas na escola/ano.           |
+- `--por-turma` (padrão: `10`): quantidade máxima de novas matrículas **por turma** (entre **1** e **50**). Respeita vagas (`max_aluno`).
+- `--force` (padrão: desligado): se informado, processa anos letivos **mesmo** quando já existem matrículas ativas na escola/ano.
 
 ### Escopo
 
@@ -71,3 +67,33 @@ php artisan ieducar:matriculas --por-turma=15 --force
 ```
 
 > **Atenção:** dados gerados são para **homologação/laboratório**. Não use como substituto de dados oficiais em produção.
+
+---
+
+## `ieducar:sequencia-enturmacao`
+
+Roda apenas a rotina de **sequência de enturmação** (infantil/fundamental), garantindo a tabela `pmieducar.sequencia_serie` com base nas turmas do ano anterior e nos cursos disponíveis no ano vigente.
+
+### Assinatura (`ieducar:sequencia-enturmacao`)
+
+```text
+php artisan ieducar:sequencia-enturmacao {--ano=} {--force-production}
+```
+
+### Opções (`ieducar:sequencia-enturmacao`)
+
+- `--ano` (padrão: ano corrente): ano vigente; a referência é automaticamente \(ano - 1\).
+- `--force-production` (padrão: desligado): em `APP_ENV=production`, libera a execução apenas quando informado.
+
+### Exemplos (`ieducar:sequencia-enturmacao`)
+
+```bash
+# Ano corrente (referência: ano anterior)
+php artisan ieducar:sequencia-enturmacao
+
+# Ano específico
+php artisan ieducar:sequencia-enturmacao --ano=2026
+
+# Produção (somente com liberação explícita)
+php artisan ieducar:sequencia-enturmacao --ano=2026 --force-production
+```
