@@ -16,14 +16,15 @@ class IeducarSetup extends Command
 {
     protected $signature = 'ieducar:setup
                             {cidade-uf=default-br : Slug cidade-UF (ex.: default-br, itamari-ba, saubara-ba, central-ba)}
-                            {--skip-master : Não executa o SeederMaster (apenas os seeders municipais do perfil)}';
+                            {--skip-master : Não executa o SeederMaster (apenas os seeders municipais do perfil)}
+                            {--force-production : Permite execução em APP_ENV=production (use com extremo cuidado)}';
 
     protected $description = 'Configura o i-Educar por perfil cidade-UF: padrão nacional (default-br) + rotinas municipais opcionais';
 
     public function handle(): int
     {
-        if (App::environment('production')) {
-            $this->error('Comando recusado em APP_ENV=production. Use homologação ou outro ambiente.');
+        if (App::environment('production') && !(bool) $this->option('force-production')) {
+            $this->error('Comando recusado em APP_ENV=production. Use homologação ou outro ambiente (ou --force-production).');
 
             return self::FAILURE;
         }
