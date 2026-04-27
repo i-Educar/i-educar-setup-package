@@ -28,7 +28,8 @@ final class CentralBaMunicipalData
 
     public const FREQUENCIA_MINIMA_PERCENTUAL = 75.0;
 
-    public const NOME_REGRA_AVALIACAO = 'Rede municipal — Central/BA (quantitativa, média e presença)';
+    /** Máx. 50 caracteres (coluna legada `modules.regra_avaliacao.nome`). */
+    public const NOME_REGRA_AVALIACAO = 'Rede municipal Central/BA (nota, média, freq.)';
 
     public const RODAPE_SECRETARIA = 'Secretaria Municipal de Educação';
 }
