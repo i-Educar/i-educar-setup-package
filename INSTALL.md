@@ -93,6 +93,10 @@ Para um município com seed específico:
 php artisan ieducar:setup itamari-ba
 ```
 
+### Sequência de enturmação (infantil/fundamental)
+
+Durante o `ieducar:setup`, o pacote garante a **sequência correta de anos/séries** para enturmação em `pmieducar.sequencia_serie` para cursos de **Educação Infantil** e **Ensino Fundamental** disponíveis no ano vigente, tomando como referência os cursos presentes nas turmas do ano anterior.
+
 ## 6. Matrículas de teste
 
 Somente após turmas/anos letivos configurados:

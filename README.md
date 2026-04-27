@@ -55,6 +55,10 @@ php artisan ieducar:setup itaparica-ba
 php artisan ieducar:matriculas --por-turma=10
 ```
 
+## O que o `ieducar:setup` garante (além do `SeederMaster`)
+
+- **Sequência de enturmação (infantil/fundamental)**: após o seed base do app e no pipeline municipal após o AEE (quando aplicável), o pacote garante a sequência de anos/séries em `pmieducar.sequencia_serie` para cursos de **Educação Infantil** e **Ensino Fundamental** disponíveis no ano vigente, usando como referência os cursos presentes nas turmas do ano anterior.
+
 ## Documentação
 
 | Documento | Conteúdo |

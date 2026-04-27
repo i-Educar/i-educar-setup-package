@@ -21,6 +21,7 @@ Este pacote é uma **biblioteca Laravel** carregada pelo aplicativo i-Educar. El
 BuritiSetupServiceProvider
     → ieducar:setup
         → db:seed SeederMaster (classe do APP)
+        → db:seed GerarSequenciaEnturmacaoCursosSeeder (classe do PACOTE)
         → db:seed <cada seeder municipal> (classes do PACOTE)
 ```
 

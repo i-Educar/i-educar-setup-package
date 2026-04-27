@@ -5,7 +5,8 @@
 Configura o i-Educar em duas etapas lógicas:
 
 1. Executa sempre **`Database\Seeders\SeederMaster`** do projeto hospedeiro (cadastros nacionais, calendário, benefícios, etc.).
-2. Se o argumento `cidade-uf` tiver seeders extras definidos em `IeducarSetupProfiles`, executa cada classe na ordem.
+2. Em seguida, garante a **sequência de enturmação (infantil/fundamental)** em `pmieducar.sequencia_serie` para cursos disponíveis no ano vigente, tomando como referência os cursos presentes nas turmas do ano anterior.
+3. Se o argumento `cidade-uf` tiver seeders extras definidos em `IeducarSetupProfiles`, executa cada classe na ordem.
 
 ### Assinatura
 
