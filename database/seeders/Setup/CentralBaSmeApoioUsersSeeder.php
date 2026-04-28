@@ -165,6 +165,26 @@ final class CentralBaSmeApoioUsersSeeder extends Seeder
                 'email' => $u['email'] ?? null,
             ]);
 
+            // FK: portal.funcionario.ref_cod_pessoa_fj -> cadastro.fisica.idpes (garantir fisica antes do funcionario)
+            $ideciv = $this->resolveEstadoCivilId($u['estado_civil'] ?? null);
+            $idmunNascimento = $this->resolveNaturalidadeIdmun($u['naturalidade'] ?? null);
+
+            LegacyIndividual::query()->updateOrCreate(
+                ['idpes' => (int) $person->getKey()],
+                array_filter([
+                    'idpes' => (int) $person->getKey(),
+                    'data_nasc' => $this->parseDate($u['nascimento']),
+                    'sexo' => strtoupper(substr(trim($u['sexo'] ?? 'M'), 0, 1)) === 'F' ? 'F' : 'M',
+                    'cpf' => $cpfInt,
+                    'nome_mae' => $u['mae'] ?? null,
+                    'nome_pai' => $u['pai'] ?? null,
+                    'ideciv' => $ideciv,
+                    'idmun_nascimento' => $idmunNascimento,
+                    'ativo' => 1,
+                    'zona_localizacao_censo' => 1,
+                ], static fn ($v) => $v !== null)
+            );
+
             $employee = LegacyEmployee::create([
                 'ref_cod_pessoa_fj' => $person->getKey(),
                 'matricula' => $matricula,
