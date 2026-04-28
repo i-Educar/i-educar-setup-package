@@ -65,6 +65,7 @@ class SaubaraBaSetupSeeder extends Seeder
         (new SaubaraBaSchoolCsvSynchronizer($this->command))->sync($instituicaoAlvoCsv);
 
         $this->runMunicipalStandardPostEscolasPipeline(withMunicipalAeeGeral: true);
+        $this->call(SaubaraBaSmeApoioUsersSeeder::class);
 
         $this->aplicarDatasTrimestresCalendarioMunicipal($instIds);
 

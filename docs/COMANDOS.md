@@ -97,3 +97,36 @@ php artisan ieducar:sequencia-enturmacao --ano=2026
 # Produção (somente com liberação explícita)
 php artisan ieducar:sequencia-enturmacao --ano=2026 --force-production
 ```
+
+---
+
+## `ieducar:acessos`
+
+Gera **somente os acessos (usuários)** definidos para um perfil municipal, sem executar o `SeederMaster` e sem aplicar outras rotinas de setup.
+É indicado para ambientes **já em funcionamento** onde você quer apenas criar/atualizar os logins (ex.: equipe SME-Apoio), mantendo o restante do banco intacto.
+
+### Assinatura
+
+```text
+php artisan ieducar:acessos {cidade-uf} {--with-perfis} {--force-production}
+```
+
+### Argumento
+
+- `cidade-uf`: slug do perfil (minúsculas, hífen). Lista em [`PERFIS-MUNICIPAIS.md`](PERFIS-MUNICIPAIS.md).
+
+### Opções
+
+- `--with-perfis` (padrão: desligado): executa também `Database\Seeders\PerfisUsuariosMunicipioSeeder` **antes** de gerar os acessos.
+  Útil quando o perfil “SME — Apoio (operacional)” ainda não existe na base.
+- `--force-production` (padrão: desligado): em `APP_ENV=production`, libera a execução apenas quando informado.
+
+### Exemplos
+
+```bash
+# Central/BA (apenas acessos)
+php artisan ieducar:acessos central-ba
+
+# Saubara/BA (garantindo perfis antes)
+php artisan ieducar:acessos saubara-ba --with-perfis
+```

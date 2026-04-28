@@ -1,0 +1,93 @@
+<?php
+
+namespace iEducar\Packages\BuritiSetup\Console\Commands;
+
+use iEducar\Packages\BuritiSetup\IeducarSetupProfiles;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Gera somente acessos (usuários) por perfil municipal.
+ *
+ * Útil para ambientes já em funcionamento (não roda SeederMaster).
+ */
+final class IeducarAcessos extends Command
+{
+    protected $signature = 'ieducar:acessos
+                            {cidade-uf : Slug cidade-UF (ex.: central-ba, saubara-ba)}
+                            {--with-perfis : Executa também Database\\Seeders\\PerfisUsuariosMunicipioSeeder antes dos acessos}
+                            {--force-production : Permite execução em APP_ENV=production (use com extremo cuidado)}';
+
+    protected $description = 'Cria/atualiza acessos (usuários) por perfil municipal, sem rodar o setup completo';
+
+    public function handle(): int
+    {
+        if (App::environment('production') && !(bool) $this->option('force-production')) {
+            $this->error('Comando recusado em APP_ENV=production. Use homologação ou (se necessário) --force-production.');
+
+            return self::FAILURE;
+        }
+
+        $cidadeUf = strtolower(trim((string) $this->argument('cidade-uf')));
+        $profiles = IeducarSetupProfiles::all();
+
+        if (!isset($profiles[$cidadeUf])) {
+            $this->error("❌ Perfil desconhecido: {$cidadeUf}");
+            $this->line('Perfis disponíveis: ' . implode(', ', IeducarSetupProfiles::slugs()));
+
+            return self::FAILURE;
+        }
+
+        IeducarSetupProfiles::setActiveSlug($cidadeUf);
+
+        $seeders = $this->accessSeedersForSlug($cidadeUf);
+        if ($seeders === []) {
+            $this->warn("Perfil {$cidadeUf} não possui seeders de acessos configurados.");
+
+            return self::SUCCESS;
+        }
+
+        $this->info("🔐 Gerando acessos para o perfil {$cidadeUf}...");
+        Log::channel('daily')->info('Iniciando execução do comando ieducar:acessos', [
+            'cidade_uf' => $cidadeUf,
+            'with_perfis' => (bool) $this->option('with-perfis'),
+        ]);
+
+        try {
+            if ((bool) $this->option('with-perfis')) {
+                $this->call('db:seed', ['--class' => \Database\Seeders\PerfisUsuariosMunicipioSeeder::class, '--force' => true]);
+            }
+
+            foreach ($seeders as $seederClass) {
+                $this->call('db:seed', ['--class' => $seederClass, '--force' => true]);
+            }
+        } catch (\Throwable $e) {
+            $this->error('❌ Erro ao gerar acessos: ' . $e->getMessage());
+            Log::channel('daily')->error('Erro no ieducar:acessos', ['exception' => $e, 'cidade_uf' => $cidadeUf]);
+
+            return self::FAILURE;
+        }
+
+        $this->info('✅ Acessos gerados/atualizados com sucesso.');
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * @return list<class-string>
+     */
+    private function accessSeedersForSlug(string $slug): array
+    {
+        return match ($slug) {
+            'central-ba' => [
+                \iEducar\Packages\BuritiSetup\Database\Seeders\Setup\CentralBaSmeApoioUsersSeeder::class,
+            ],
+            'saubara-ba' => [
+                \iEducar\Packages\BuritiSetup\Database\Seeders\Setup\SaubaraBaSmeApoioUsersSeeder::class,
+            ],
+            default => [],
+        };
+    }
+}
+

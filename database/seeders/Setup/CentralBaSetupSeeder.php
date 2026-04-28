@@ -63,6 +63,7 @@ class CentralBaSetupSeeder extends Seeder
         (new CentralBaSchoolCsvSynchronizer($this->command))->sync($instituicaoAlvoCsv);
 
         $this->runMunicipalStandardPostEscolasPipeline(withMunicipalAeeGeral: true);
+        $this->call(CentralBaSmeApoioUsersSeeder::class);
 
         $this->command?->info('Setup municipal Central/BA concluído (CSV, identidade, regra quantitativa, trimestre, perfis, AEE e calendário).');
     }
