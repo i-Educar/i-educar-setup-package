@@ -12,11 +12,10 @@ use App\Models\LegacySchool;
 use App\Models\LegacySchoolAcademicYear;
 use App\Models\LegacyStageType;
 use App\Models\SchoolInep;
-use Database\Seeders\CalendarioEscolarSeeder;
-use Database\Seeders\ConfiguracaoEscolarSeeder;
 use iEducar\Modules\Educacenso\Model\DependenciaAdministrativaEscola;
 use iEducar\Modules\Educacenso\Model\Regulamentacao;
 use iEducar\Modules\Educacenso\Model\SituacaoFuncionamento;
+use iEducar\Packages\BuritiSetup\Shared\MunicipalSetupSupport;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -35,6 +34,8 @@ use Illuminate\Support\Facades\Log;
  */
 class ItamariBaSetupSeeder extends Seeder
 {
+    use MunicipalSetupSupport;
+
     private const USUARIO_CAD = 1;
 
     /** @see \RegraAvaliacao_Model_Nota_TipoValor::NUMERICACONCEITUAL */
@@ -63,11 +64,14 @@ class ItamariBaSetupSeeder extends Seeder
                 $codigosEscolasItamari[] = $this->sincronizarEscola($dados, $instituicao->getKey());
             }
 
-            $this->call(ConfiguracaoEscolarSeeder::class);
-            $this->call(CalendarioEscolarSeeder::class);
+            // Pipeline padrão pós-escolas: configuração escolar + perfis + (AEE opcional) + sequência + calendário.
+            $this->runMunicipalStandardPostEscolasPipeline(withMunicipalAeeGeral: true);
 
             $this->ajustarAnosLetivosItamari($codigosEscolasItamari);
         });
+
+        // Usuários reais da rede (SME — Apoio). Opcionalmente execute também via `php artisan ieducar:acessos itamari-ba --with-perfis`.
+        $this->call(ItamariBaSmeApoioUsersSeeder::class);
 
         Log::channel('daily')->info('ieducar:setup [itamari-ba] — rotina municipal concluída.', [
             'escolas' => count(ItamariMunicipalData::escolas()),

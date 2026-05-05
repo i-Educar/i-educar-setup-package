@@ -80,6 +80,9 @@ final class IeducarAcessos extends Command
     private function accessSeedersForSlug(string $slug): array
     {
         return match ($slug) {
+            'itamari-ba' => [
+                \iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItamariBaSmeApoioUsersSeeder::class,
+            ],
             'central-ba' => [
                 \iEducar\Packages\BuritiSetup\Database\Seeders\Setup\CentralBaSmeApoioUsersSeeder::class,
             ],
