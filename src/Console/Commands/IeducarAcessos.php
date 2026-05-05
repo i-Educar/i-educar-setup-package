@@ -16,7 +16,7 @@ final class IeducarAcessos extends Command
 {
     protected $signature = 'ieducar:acessos
                             {cidade-uf : Slug cidade-UF (ex.: central-ba, saubara-ba)}
-                            {--with-perfis : Executa também Database\\Seeders\\PerfisUsuariosMunicipioSeeder antes dos acessos}
+                            {--with-perfis : (legado) Mantido por compatibilidade; os perfis são executados sempre}
                             {--force-production : Permite execução em APP_ENV=production (use com extremo cuidado)}';
 
     protected $description = 'Cria/atualiza acessos (usuários) por perfil municipal, sem rodar o setup completo';
@@ -55,9 +55,8 @@ final class IeducarAcessos extends Command
         ]);
 
         try {
-            if ((bool) $this->option('with-perfis')) {
-                $this->call('db:seed', ['--class' => \Database\Seeders\PerfisUsuariosMunicipioSeeder::class, '--force' => true]);
-            }
+            // Perfis (tipos de usuário) devem existir antes de criar acessos.
+            $this->call('db:seed', ['--class' => \Database\Seeders\PerfisUsuariosMunicipioSeeder::class, '--force' => true]);
 
             foreach ($seeders as $seederClass) {
                 $this->call('db:seed', ['--class' => $seederClass, '--force' => true]);
