@@ -82,6 +82,9 @@ final class IeducarAcessos extends Command
             'itamari-ba' => [
                 \iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItamariBaSmeApoioUsersSeeder::class,
             ],
+            'tanquinho-ba' => [
+                \iEducar\Packages\BuritiSetup\Database\Seeders\Setup\TanquinhoBaSmeApoioUsersSeeder::class,
+            ],
             'central-ba' => [
                 \iEducar\Packages\BuritiSetup\Database\Seeders\Setup\CentralBaSmeApoioUsersSeeder::class,
             ],
