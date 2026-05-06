@@ -29,7 +29,11 @@
             "src/cidades/02-itaparica-ba",
             "src/cidades/03-formosa-do-rio-preto-ba",
             "src/cidades/04-saubara-ba",
-            "src/cidades/05-central-ba"
+            "src/cidades/05-central-ba",
+            "src/cidades/06-belem-pa",
+            "src/cidades/07-fortaleza-ce",
+            "src/cidades/08-porto-alegre-rs",
+            "src/cidades/09-tanquinho-ba"
         ]
     },
     "extra": {

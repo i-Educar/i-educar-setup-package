@@ -10,6 +10,7 @@ use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItaparicaBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItamariBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\PortoAlegreRsSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\SaubaraBaSetupSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\TanquinhoBaSetupSeeder;
 
 /**
  * Perfis cidade-UF para o comando `ieducar:setup`.
@@ -94,6 +95,13 @@ final class IeducarSetupProfiles
                 'description' => 'Regra quantitativa (média e presença), trimestres, escolas por CSV, perfis e AEE geral.',
                 'extra_seeders' => [
                     CentralBaSetupSeeder::class,
+                ],
+            ],
+            'tanquinho-ba' => [
+                'label' => 'Tanquinho (BA)',
+                'description' => 'Regra quantitativa/mista (média 5,0), 3 trimestres 2026, escolas por CSV, perfis e AEE.',
+                'extra_seeders' => [
+                    TanquinhoBaSetupSeeder::class,
                 ],
             ],
         ];

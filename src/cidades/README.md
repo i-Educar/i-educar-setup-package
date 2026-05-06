@@ -2,7 +2,7 @@
 
 Pastas numeradas na ordem em que os perfis foram consolidados no pacote (referência para priorização e onboarding).
 
-O `composer.json` do pacote inclui em **`classmap`** apenas as pastas com **classes PHP** municipais (`01`–`05`), porque o Composer do projeto costuma fundir só o prefixo curto `iEducar\Packages\BuritiSetup\` → `src/` no autoload global. As pastas `06`–`08` são documentação + stubs (seeders em `database/seeders/Setup/`).
+O `composer.json` do pacote inclui em **`classmap`** as pastas com **classes PHP** municipais (`01`–`09`), para garantir autoload mesmo quando o projeto host não varre recursivamente a árvore inteira de `src/cidades/`.
 
 | Pasta | Slug `ieducar:setup` | Código PHP |
 |-------|----------------------|-------------|
@@ -14,6 +14,7 @@ O `composer.json` do pacote inclui em **`classmap`** apenas as pastas com **clas
 | `06-belem-pa` | `belem-pa` | Stub — seeder em `database/seeders/Setup/` |
 | `07-fortaleza-ce` | `fortaleza-ce` | Stub |
 | `08-porto-alegre-rs` | `porto-alegre-rs` | Stub |
+| `09-tanquinho-ba` | `tanquinho-ba` | Sim (`TanquinhoBa\`) |
 
 ## Documentação executiva (fora do Git)
 
