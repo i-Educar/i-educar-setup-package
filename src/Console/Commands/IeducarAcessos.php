@@ -91,6 +91,9 @@ final class IeducarAcessos extends Command
             'saubara-ba' => [
                 \iEducar\Packages\BuritiSetup\Database\Seeders\Setup\SaubaraBaSmeApoioUsersSeeder::class,
             ],
+            'jaguaripe-ba' => [
+                \iEducar\Packages\BuritiSetup\Database\Seeders\Setup\JaguaripeBaSmeApoioUsersSeeder::class,
+            ],
             default => [],
         };
     }

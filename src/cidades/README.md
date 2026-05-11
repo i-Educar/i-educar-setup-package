@@ -2,7 +2,7 @@
 
 Pastas numeradas na ordem em que os perfis foram consolidados no pacote (referência para priorização e onboarding).
 
-O `composer.json` do pacote inclui em **`classmap`** as pastas com **classes PHP** municipais (`01`–`09`), para garantir autoload mesmo quando o projeto host não varre recursivamente a árvore inteira de `src/cidades/`.
+O `composer.json` do pacote inclui em **`classmap`** as pastas com **classes PHP** municipais (`01`–`10`), para garantir autoload mesmo quando o projeto host não varre recursivamente a árvore inteira de `src/cidades/`.
 
 | Pasta | Slug `ieducar:setup` | Código PHP |
 |-------|----------------------|-------------|
@@ -15,6 +15,7 @@ O `composer.json` do pacote inclui em **`classmap`** as pastas com **classes PHP
 | `07-fortaleza-ce` | `fortaleza-ce` | Stub |
 | `08-porto-alegre-rs` | `porto-alegre-rs` | Stub |
 | `09-tanquinho-ba` | `tanquinho-ba` | Sim (`TanquinhoBa\`) |
+| `10-jaguaripe-ba` | `jaguaripe-ba` | Sim (`JaguaripeBa\`) |
 
 ## Documentação executiva (fora do Git)
 

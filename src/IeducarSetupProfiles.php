@@ -10,6 +10,7 @@ use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItaparicaBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItamariBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\PortoAlegreRsSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\SaubaraBaSetupSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\JaguaripeBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\TanquinhoBaSetupSeeder;
 
 /**
@@ -102,6 +103,13 @@ final class IeducarSetupProfiles
                 'description' => 'Regra quantitativa/mista (média 5,0), 3 trimestres 2026, escolas por CSV, perfis e AEE.',
                 'extra_seeders' => [
                     TanquinhoBaSetupSeeder::class,
+                ],
+            ],
+            'jaguaripe-ba' => [
+                'label' => 'Jaguaripe (BA)',
+                'description' => 'Regra mista (numérica 5,0 + conceitual IC/EC/C), 3 trimestres, recuperação paralela/final, perfis e AEE.',
+                'extra_seeders' => [
+                    JaguaripeBaSetupSeeder::class,
                 ],
             ],
         ];
