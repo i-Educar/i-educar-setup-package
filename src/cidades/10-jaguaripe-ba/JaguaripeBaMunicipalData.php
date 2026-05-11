@@ -14,7 +14,7 @@ namespace iEducar\Packages\BuritiSetup\JaguaripeBa;
  */
 final class JaguaripeBaMunicipalData
 {
-    public const NOME_INSTITUICAO = 'Secretaria Municipal da Educação';
+    public const NOME_INSTITUICAO = 'Jaguaripe';
 
     public const ORGAO_REGIONAL = 'SME';
 
