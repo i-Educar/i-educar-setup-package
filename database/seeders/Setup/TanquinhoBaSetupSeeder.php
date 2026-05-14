@@ -10,6 +10,7 @@ use App\Models\LegacyGeneralConfiguration;
 use App\Models\LegacyInstitution;
 use App\Models\LegacyRoundingTable;
 use App\Models\LegacySchool;
+use App\Models\LegacySchoolAcademicYear;
 use App\Models\LegacyStageType;
 use iEducar\Packages\BuritiSetup\Shared\MunicipalSetupSupport;
 use iEducar\Packages\BuritiSetup\TanquinhoBa\TanquinhoBaMunicipalData;
@@ -221,6 +222,29 @@ class TanquinhoBaSetupSeeder extends Seeder
                 ->get(['cod_escola']);
 
             foreach ($escolas as $escola) {
+                LegacySchoolAcademicYear::query()->firstOrCreate(
+                    [
+                        'ref_cod_escola' => (int) $escola->cod_escola,
+                        'ano' => $ano,
+                    ],
+                    [
+                        'ref_usuario_cad' => self::USUARIO_CAD,
+                        'andamento' => LegacySchoolAcademicYear::IN_PROGRESS,
+                        'ativo' => 1,
+                    ]
+                );
+
+                $ealPk = $this->escolaAnoLetivoPk((int) $escola->cod_escola, $ano);
+                if ($ealPk === null) {
+                    $this->command?->warn(sprintf(
+                        'Escola cod_escola=%s, ano %d: escola_ano_letivo sem `id`; trimestres municipais não aplicados (migrations / ConfiguracaoEscolarSeeder).',
+                        $escola->cod_escola,
+                        $ano
+                    ));
+
+                    continue;
+                }
+
                 foreach ($periodos as $p) {
                     LegacyAcademicYearStage::query()->updateOrCreate(
                         [
@@ -233,6 +257,7 @@ class TanquinhoBaSetupSeeder extends Seeder
                             'data_inicio' => $p['start'],
                             'data_fim' => $p['end'],
                             'dias_letivos' => (int) $p['days'],
+                            'escola_ano_letivo_id' => $ealPk,
                         ]
                     );
                 }
@@ -240,4 +265,3 @@ class TanquinhoBaSetupSeeder extends Seeder
         }
     }
 }
-

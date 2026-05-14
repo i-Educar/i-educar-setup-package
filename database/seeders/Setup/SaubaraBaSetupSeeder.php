@@ -13,6 +13,7 @@ use App\Models\LegacySchool;
 use App\Models\LegacySchoolAcademicYear;
 use App\Models\LegacyStageType;
 use App\Models\LegacyValueRoundingTable;
+use Database\Seeders\AeeSeeder;
 use iEducar\Packages\BuritiSetup\SaubaraBa\SaubaraBaMunicipalData;
 use iEducar\Packages\BuritiSetup\SaubaraBa\SaubaraBaSchoolCsvSynchronizer;
 use iEducar\Packages\BuritiSetup\Shared\MunicipalSetupSupport;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Setup municipal Saubara/BA: identidade, regra avaliativa qualitativa (trimestre + recuperação por etapa),
- * módulo trimestral, perfis de usuário (tipos) e turmas AEE por escola (via {@see \Database\Seeders\AeeSeeder}).
+ * módulo trimestral, perfis de usuário (tipos) e turmas AEE por escola (via {@see AeeSeeder}).
  *
  * Execução típica: `php artisan ieducar:setup saubara-ba`.
  */
@@ -239,7 +240,7 @@ class SaubaraBaSetupSeeder extends Seeder
                 ->get(['cod_escola']);
 
             foreach ($escolas as $escola) {
-                $anoLetivo = LegacySchoolAcademicYear::query()->firstOrCreate(
+                LegacySchoolAcademicYear::query()->firstOrCreate(
                     [
                         'ref_cod_escola' => $escola->cod_escola,
                         'ano' => $ano,
@@ -250,6 +251,17 @@ class SaubaraBaSetupSeeder extends Seeder
                         'ativo' => 1,
                     ]
                 );
+
+                $ealPk = $this->escolaAnoLetivoPk((int) $escola->cod_escola, $ano);
+                if ($ealPk === null) {
+                    $this->command?->warn(sprintf(
+                        'Escola cod_escola=%s, ano %d: escola_ano_letivo sem `id`; trimestres municipais não aplicados (migrations / ConfiguracaoEscolarSeeder).',
+                        $escola->cod_escola,
+                        $ano
+                    ));
+
+                    continue;
+                }
 
                 foreach ($periodos as $p) {
                     LegacyAcademicYearStage::query()->updateOrCreate(
@@ -263,7 +275,7 @@ class SaubaraBaSetupSeeder extends Seeder
                             'data_inicio' => $p['data_inicio'],
                             'data_fim' => $p['data_fim'],
                             'dias_letivos' => $p['dias_letivos'],
-                            'escola_ano_letivo_id' => $anoLetivo->getKey(),
+                            'escola_ano_letivo_id' => $ealPk,
                         ]
                     );
                 }

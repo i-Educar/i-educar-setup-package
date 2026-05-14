@@ -8,6 +8,7 @@ use Database\Seeders\CalendarioEscolarSeeder;
 use Database\Seeders\ConfiguracaoEscolarSeeder;
 use Database\Seeders\PerfisUsuariosMunicipioSeeder;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Passos comuns após sincronizar escolas (CSV ou seeder próprio): configuração escolar,
@@ -33,5 +34,19 @@ trait MunicipalSetupSupport
         $this->call(GerarSequenciaEnturmacaoCursosSeeder::class);
 
         $this->call(CalendarioEscolarSeeder::class);
+    }
+
+    /**
+     * PK numérica `pmieducar.escola_ano_letivo.id`, obrigatória em `pmieducar.ano_letivo_modulo.escola_ano_letivo_id`
+     * após migrations recentes. Não usar `LegacySchoolAcademicYear::getKey()` para este fim.
+     */
+    protected function escolaAnoLetivoPk(int $codEscola, int $ano): ?int
+    {
+        $id = DB::table('pmieducar.escola_ano_letivo')
+            ->where('ref_cod_escola', $codEscola)
+            ->where('ano', $ano)
+            ->value('id');
+
+        return $id !== null ? (int) $id : null;
     }
 }
