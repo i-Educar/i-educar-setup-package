@@ -12,6 +12,9 @@ use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\PortoAlegreRsSetupSeeder
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\SaubaraBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\JaguaripeBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\TanquinhoBaSetupSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\AmeliaRodriguesBaSetupSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\MilagresBaSetupSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\MunizFerreiraBaSetupSeeder;
 
 /**
  * Perfis cidade-UF para o comando `ieducar:setup`.
@@ -110,6 +113,27 @@ final class IeducarSetupProfiles
                 'description' => 'Regra mista (numérica 5,0 + conceitual IC/EC/C), 3 trimestres, recuperação paralela/final, perfis e AEE.',
                 'extra_seeders' => [
                     JaguaripeBaSetupSeeder::class,
+                ],
+            ],
+            'amelia-rodrigues-ba' => [
+                'label' => 'Amélia Rodrigues (BA)',
+                'description' => 'Regra quantitativa (média 5,0), 3 unidades letivas 2026, escolas por CSV, rodapé com normas pedagógicas e AEE.',
+                'extra_seeders' => [
+                    AmeliaRodriguesBaSetupSeeder::class,
+                ],
+            ],
+            'milagres-ba' => [
+                'label' => 'Milagres (BA)',
+                'description' => 'SMEC: regra mista (5,0 + IC/EC/C), parecer descritivo por trimestre, recuperação no fim do ano, 3 trimestres, CSV e AEE.',
+                'extra_seeders' => [
+                    MilagresBaSetupSeeder::class,
+                ],
+            ],
+            'muniz-ferreira-ba' => [
+                'label' => 'Muniz Ferreira (BA) — rascunho',
+                'description' => 'Perfil em elaboração: identidade/regra/calendário provisórios, CSV munizferreira-BA.csv (preencher), pipeline municipal.',
+                'extra_seeders' => [
+                    MunizFerreiraBaSetupSeeder::class,
                 ],
             ],
         ];

@@ -6,6 +6,7 @@ use Database\Seeders\PerfisUsuariosMunicipioSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\CentralBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\FormosaDoRioPretoBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItamariBaSmeApoioUsersSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItaparicaBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\JaguaripeBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\SaubaraBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\TanquinhoBaSmeApoioUsersSeeder;
@@ -15,7 +16,8 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Gera somente acessos (usuários) por perfil municipal.
+ * Garante tipos de usuário municipais ({@see PerfisUsuariosMunicipioSeeder}) e, quando existir para o slug,
+ * executa os seeders de contas (usuários) do município.
  *
  * Útil para ambientes já em funcionamento (não roda SeederMaster).
  */
@@ -26,7 +28,7 @@ final class IeducarAcessos extends Command
                             {--with-perfis : (legado) Mantido por compatibilidade; os perfis são executados sempre}
                             {--force-production : Permite execução em APP_ENV=production (use com extremo cuidado)}';
 
-    protected $description = 'Cria/atualiza acessos (usuários) por perfil municipal, sem rodar o setup completo';
+    protected $description = 'Garante tipos de usuário municipal e cria/atualiza usuários quando o perfil tiver seeders de acessos';
 
     public function handle(): int
     {
@@ -49,21 +51,23 @@ final class IeducarAcessos extends Command
         IeducarSetupProfiles::setActiveSlug($cidadeUf);
 
         $seeders = $this->accessSeedersForSlug($cidadeUf);
-        if ($seeders === []) {
-            $this->warn("Perfil {$cidadeUf} não possui seeders de acessos configurados.");
 
-            return self::SUCCESS;
-        }
-
-        $this->info("🔐 Gerando acessos para o perfil {$cidadeUf}...");
+        $this->info("🔐 Garantindo tipos de usuário e acessos para o perfil {$cidadeUf}...");
         Log::channel('daily')->info('Iniciando execução do comando ieducar:acessos', [
             'cidade_uf' => $cidadeUf,
             'with_perfis' => (bool) $this->option('with-perfis'),
         ]);
 
         try {
-            // Perfis (tipos de usuário) devem existir antes de criar acessos.
+            // Tipos de usuário municipais (SME — Relatórios, SME — Apoio, Secretaria, etc.): globais à rede,
+            // não dependem do slug; devem existir antes de qualquer seeder de usuários.
             $this->call('db:seed', ['--class' => PerfisUsuariosMunicipioSeeder::class, '--force' => true]);
+
+            if ($seeders === []) {
+                $this->warn("Perfil {$cidadeUf}: nenhum seeder de usuários (contas) configurado — apenas os tipos de usuário municipal foram garantidos.");
+
+                return self::SUCCESS;
+            }
 
             foreach ($seeders as $seederClass) {
                 $this->call('db:seed', ['--class' => $seederClass, '--force' => true]);
@@ -75,7 +79,7 @@ final class IeducarAcessos extends Command
             return self::FAILURE;
         }
 
-        $this->info('✅ Acessos gerados/atualizados com sucesso.');
+        $this->info('✅ Tipos de usuário e acessos gerados/atualizados com sucesso.');
 
         return self::SUCCESS;
     }
@@ -88,6 +92,9 @@ final class IeducarAcessos extends Command
         return match ($slug) {
             'itamari-ba' => [
                 ItamariBaSmeApoioUsersSeeder::class,
+            ],
+            'itaparica-ba' => [
+                ItaparicaBaSmeApoioUsersSeeder::class,
             ],
             'tanquinho-ba' => [
                 TanquinhoBaSmeApoioUsersSeeder::class,

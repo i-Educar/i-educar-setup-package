@@ -71,6 +71,7 @@ class ItaparicaBaSetupSeeder extends Seeder
 
             // Ao final, cria/atualiza tipos de usuários (perfis) municipais e permissões de menu.
             $this->call(PerfisUsuariosMunicipioSeeder::class);
+            $this->call(ItaparicaBaSmeApoioUsersSeeder::class);
         });
 
         Log::channel('daily')->info('ieducar:setup [itaparica-ba] — rotina municipal concluída.', [
