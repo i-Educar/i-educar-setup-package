@@ -12,7 +12,12 @@ final class MunizFerreiraBaMunicipalData
     /** Nome oficial no cabeçalho dos documentos. */
     public const NOME_INSTITUICAO = 'SECRETARIA MUNICIPAL DE EDUCAÇÃO E CULTURA';
 
-    public const ORGAO_REGIONAL = 'SME';
+    /**
+     * Código do órgão regional de ensino (Educacenso), gravado em `pmieducar.instituicao.orgao_regional`.
+     * Deve existir em `modules.educacenso_orgao_regional` para a UF {@see UF} (ex.: BA → "00012").
+     * Mantido como null para o setup não gravar valor inválido — a tela legada de instituição só lista códigos oficiais.
+     */
+    public const ORGAO_REGIONAL_EDUCACENSO = null;
 
     public const CIDADE = 'Muniz Ferreira';
 

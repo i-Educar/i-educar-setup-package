@@ -16,6 +16,7 @@ use iEducar\Packages\BuritiSetup\MunizFerreiraBa\MunizFerreiraBaMunicipalData;
 use iEducar\Packages\BuritiSetup\MunizFerreiraBa\MunizFerreiraBaSchoolCsvSynchronizer;
 use iEducar\Packages\BuritiSetup\Shared\MunicipalSetupSupport;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -24,6 +25,9 @@ use Illuminate\Support\Facades\DB;
  * CSV `munizferreira-BA.csv`, usuários SME Apoio e pipeline municipal.
  *
  * Execução: `php artisan ieducar:setup muniz-ferreira-ba`.
+ *
+ * Instituição alvo: `IEDUCAR_SETUP_INSTITUICAO_ID` no .env, ou a de menor `cod_instituicao` (com aviso se houver várias).
+ * Pode ser executado várias vezes: atualiza identidade, configurações gerais e corrige `orgao_regional` inválido para a UF.
  */
 class MunizFerreiraBaSetupSeeder extends Seeder
 {
@@ -45,12 +49,7 @@ class MunizFerreiraBaSetupSeeder extends Seeder
 
     public function run(): void
     {
-        $envId = env('IEDUCAR_SETUP_INSTITUICAO_ID');
-        if ($envId !== null && $envId !== '') {
-            $instituicoes = collect([(int) $envId]);
-        } else {
-            $instituicoes = LegacyInstitution::query()->pluck('cod_instituicao');
-        }
+        $instituicoes = $this->instituicoesAlvo();
 
         if ($instituicoes->isEmpty()) {
             $this->command?->warn('Nenhuma instituição encontrada. Cadastre a instituição antes do setup municipal.');
@@ -77,8 +76,52 @@ class MunizFerreiraBaSetupSeeder extends Seeder
         $this->command?->info('Setup municipal Muniz Ferreira/BA concluído (identidade, regra 6,0, trimestres, CSV, AEE e usuários SME Apoio).');
     }
 
+    /**
+     * @return Collection<int, int>
+     */
+    private function instituicoesAlvo(): Collection
+    {
+        $envId = env('IEDUCAR_SETUP_INSTITUICAO_ID');
+        if ($envId !== null && $envId !== '') {
+            return collect([(int) $envId]);
+        }
+
+        $primeiroId = LegacyInstitution::query()->orderBy('cod_instituicao')->value('cod_instituicao');
+        if ($primeiroId === null) {
+            return collect();
+        }
+
+        $id = (int) $primeiroId;
+        $total = (int) LegacyInstitution::query()->count();
+        if ($total > 1) {
+            $this->command?->warn(
+                "Foram encontradas {$total} instituições. Este setup altera apenas cod_instituicao={$id} (menor código). ".
+                'Defina IEDUCAR_SETUP_INSTITUICAO_ID no .env para outra instituição.'
+            );
+        }
+
+        return collect([$id]);
+    }
+
+    /**
+     * Valores fora da tabela Educacenso quebram o select "Código do órgão regional" em educar_instituicao_cad.
+     */
+    private function limparOrgaoRegionalInvalidoParaUf(int $codInstituicao): void
+    {
+        DB::table('pmieducar.instituicao')
+            ->where('cod_instituicao', $codInstituicao)
+            ->whereNotNull('orgao_regional')
+            ->whereRaw(
+                'orgao_regional NOT IN (SELECT codigo FROM modules.educacenso_orgao_regional WHERE sigla_uf = ?)',
+                [MunizFerreiraBaMunicipalData::UF]
+            )
+            ->update(['orgao_regional' => null]);
+    }
+
     private function aplicarIdentidadeInstituicao(int $codInstituicao): void
     {
+        $this->limparOrgaoRegionalInvalidoParaUf($codInstituicao);
+
         $linha1 = sprintf(
             '%s — %s/%s | Prefeito(a): %s | Secretário(a) de Educação: %s (%s)',
             MunizFerreiraBaMunicipalData::NOME_INSTITUICAO,
@@ -91,30 +134,28 @@ class MunizFerreiraBaSetupSeeder extends Seeder
 
         $footer = $linha1."\n\n".trim(MunizFerreiraBaMunicipalData::TEXTO_NORMAS_PEDAGOGICAS);
 
-        LegacyInstitution::query()->where('cod_instituicao', $codInstituicao)->update([
+        $instituicao = [
             'nm_instituicao' => MunizFerreiraBaMunicipalData::NOME_INSTITUICAO,
-            'orgao_regional' => MunizFerreiraBaMunicipalData::ORGAO_REGIONAL,
             'cidade' => MunizFerreiraBaMunicipalData::CIDADE,
             'ref_sigla_uf' => MunizFerreiraBaMunicipalData::UF,
             'cep' => MunizFerreiraBaMunicipalData::CEP,
             'nm_responsavel' => MunizFerreiraBaMunicipalData::NOME_SECRETARIA_EDUCACAO,
-        ]);
+        ];
 
-        $cfg = LegacyGeneralConfiguration::query()->where('ref_cod_instituicao', $codInstituicao)->first();
-        if ($cfg) {
-            $cfg->update([
-                'ieducar_entity_name' => MunizFerreiraBaMunicipalData::NOME_INSTITUICAO,
-                'ieducar_internal_footer' => $footer,
-            ]);
-
-            return;
+        $codOrgao = MunizFerreiraBaMunicipalData::ORGAO_REGIONAL_EDUCACENSO;
+        if ($codOrgao !== null && $codOrgao !== '') {
+            $instituicao['orgao_regional'] = $codOrgao;
         }
 
-        LegacyGeneralConfiguration::query()->create([
-            'ref_cod_instituicao' => $codInstituicao,
-            'ieducar_entity_name' => MunizFerreiraBaMunicipalData::NOME_INSTITUICAO,
-            'ieducar_internal_footer' => $footer,
-        ]);
+        LegacyInstitution::query()->where('cod_instituicao', $codInstituicao)->update($instituicao);
+
+        LegacyGeneralConfiguration::query()->updateOrCreate(
+            ['ref_cod_instituicao' => $codInstituicao],
+            [
+                'ieducar_entity_name' => MunizFerreiraBaMunicipalData::NOME_INSTITUICAO,
+                'ieducar_internal_footer' => $footer,
+            ]
+        );
     }
 
     /**
