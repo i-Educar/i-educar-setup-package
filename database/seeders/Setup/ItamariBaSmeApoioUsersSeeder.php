@@ -24,6 +24,9 @@ use Illuminate\Support\Facades\Hash;
  * - login (matrícula) = CPF (somente dígitos)
  * - senha inicial = CPF (somente dígitos)
  * - força criação de senha pessoal no primeiro acesso (force_reset_password = true)
+ *
+ * Reexecução: se o funcionário já existir (matrícula = CPF), não altera pessoa, física, funcionário
+ * nem senha; apenas garante o vínculo em {@see LegacyUser} com o perfil SME — Apoio.
  */
 final class ItamariBaSmeApoioUsersSeeder extends Seeder
 {
@@ -62,6 +65,17 @@ final class ItamariBaSmeApoioUsersSeeder extends Seeder
                 'estado_civil' => 'Casada',
                 'naturalidade' => 'Itamari-BA',
                 'email' => 'saionarasalmeida@hotmail.com',
+            ],
+            [
+                'nome' => 'Heracton Sandes Amparo',
+                'nascimento' => '17/05/1984',
+                'sexo' => 'M',
+                'cpf' => '00934515557',
+                'mae' => 'Maria Bernadete Sandes',
+                'pai' => 'Erailton Amparo dos Santos',
+                'estado_civil' => 'Solteiro',
+                'naturalidade' => 'Gandu-BA',
+                'email' => 'heracton@hotmail.com',
             ],
         ];
 
@@ -102,61 +116,63 @@ final class ItamariBaSmeApoioUsersSeeder extends Seeder
 
         $employee = LegacyEmployee::query()->where('matricula', $matricula)->first();
         if ($employee !== null) {
-            $employee->update([
-                'senha' => Hash::make($senhaPlana),
-                'ativo' => 1,
-                'force_reset_password' => true,
-                'email' => $u['email'] ?? $employee->email,
-            ]);
-
-            $person = LegacyPerson::query()->find((int) $employee->getKey());
-            if ($person !== null) {
-                $person->update([
-                    'nome' => $u['nome'],
-                    'tipo' => 'F',
-                    'situacao' => 'A',
-                    'email' => $u['email'] ?? $person->email,
-                ]);
+            // Cadastro já existe: não alterar pessoa/funcionário/física nem senha — apenas garantir
+            // vínculo em pmieducar.usuario com perfil SME — Apoio (reexecução idempotente sem sobrescrever dados).
+            $personId = (int) $employee->getKey();
+            foreach ($instituicoes as $instituicaoId) {
+                LegacyUser::query()->updateOrCreate(
+                    ['cod_usuario' => $personId, 'ref_cod_instituicao' => $instituicaoId],
+                    [
+                        'cod_usuario' => $personId,
+                        'ref_cod_instituicao' => $instituicaoId,
+                        'ref_funcionario_cad' => self::USUARIO_CAD,
+                        'ref_cod_tipo_usuario' => $tipoUsuarioId,
+                        'data_cadastro' => now(),
+                        'ativo' => 1,
+                    ]
+                );
             }
-        } else {
-            $person = LegacyPerson::create([
-                'nome' => $u['nome'],
-                'tipo' => 'F',
-                'situacao' => 'A',
-                'origem_gravacao' => 'M',
-                'operacao' => 'I',
-                'email' => $u['email'] ?? null,
-            ]);
 
-            // FK: portal.funcionario.ref_cod_pessoa_fj -> cadastro.fisica.idpes (garantir fisica antes do funcionario)
-            $ideciv = $this->resolveEstadoCivilId($u['estado_civil'] ?? null);
-            $idmunNascimento = $this->resolveNaturalidadeIdmun($u['naturalidade'] ?? null);
-
-            LegacyIndividual::query()->updateOrCreate(
-                ['idpes' => (int) $person->getKey()],
-                array_filter([
-                    'idpes' => (int) $person->getKey(),
-                    'data_nasc' => $this->parseDate($u['nascimento']),
-                    'sexo' => strtoupper(substr(trim($u['sexo'] ?? 'M'), 0, 1)) === 'F' ? 'F' : 'M',
-                    'cpf' => $cpfInt,
-                    'nome_mae' => $u['mae'] ?? null,
-                    'nome_pai' => $u['pai'] ?? null,
-                    'ideciv' => $ideciv,
-                    'idmun_nascimento' => $idmunNascimento,
-                    'ativo' => 1,
-                    'zona_localizacao_censo' => 1,
-                ], static fn ($v) => $v !== null)
-            );
-
-            $employee = LegacyEmployee::create([
-                'ref_cod_pessoa_fj' => $person->getKey(),
-                'matricula' => $matricula,
-                'senha' => Hash::make($senhaPlana),
-                'ativo' => 1,
-                'force_reset_password' => true,
-                'email' => $u['email'] ?? null,
-            ]);
+            return;
         }
+
+        $person = LegacyPerson::create([
+            'nome' => $u['nome'],
+            'tipo' => 'F',
+            'situacao' => 'A',
+            'origem_gravacao' => 'M',
+            'operacao' => 'I',
+            'email' => $u['email'] ?? null,
+        ]);
+
+        // FK: portal.funcionario.ref_cod_pessoa_fj -> cadastro.fisica.idpes (garantir fisica antes do funcionario)
+        $ideciv = $this->resolveEstadoCivilId($u['estado_civil'] ?? null);
+        $idmunNascimento = $this->resolveNaturalidadeIdmun($u['naturalidade'] ?? null);
+
+        LegacyIndividual::query()->updateOrCreate(
+            ['idpes' => (int) $person->getKey()],
+            array_filter([
+                'idpes' => (int) $person->getKey(),
+                'data_nasc' => $this->parseDate($u['nascimento']),
+                'sexo' => strtoupper(substr(trim($u['sexo'] ?? 'M'), 0, 1)) === 'F' ? 'F' : 'M',
+                'cpf' => $cpfInt,
+                'nome_mae' => $u['mae'] ?? null,
+                'nome_pai' => $u['pai'] ?? null,
+                'ideciv' => $ideciv,
+                'idmun_nascimento' => $idmunNascimento,
+                'ativo' => 1,
+                'zona_localizacao_censo' => 1,
+            ], static fn ($v) => $v !== null)
+        );
+
+        $employee = LegacyEmployee::create([
+            'ref_cod_pessoa_fj' => $person->getKey(),
+            'matricula' => $matricula,
+            'senha' => Hash::make($senhaPlana),
+            'ativo' => 1,
+            'force_reset_password' => true,
+            'email' => $u['email'] ?? null,
+        ]);
 
         $personId = (int) $employee->getKey();
 
@@ -304,4 +320,3 @@ final class ItamariBaSmeApoioUsersSeeder extends Seeder
         return ['ddd' => $ddd, 'fone' => $fone];
     }
 }
-

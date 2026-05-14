@@ -2,6 +2,13 @@
 
 namespace iEducar\Packages\BuritiSetup\Console\Commands;
 
+use Database\Seeders\PerfisUsuariosMunicipioSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\CentralBaSmeApoioUsersSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\FormosaDoRioPretoBaSmeApoioUsersSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItamariBaSmeApoioUsersSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\JaguaripeBaSmeApoioUsersSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\SaubaraBaSmeApoioUsersSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\TanquinhoBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\IeducarSetupProfiles;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\App;
@@ -56,7 +63,7 @@ final class IeducarAcessos extends Command
 
         try {
             // Perfis (tipos de usuário) devem existir antes de criar acessos.
-            $this->call('db:seed', ['--class' => \Database\Seeders\PerfisUsuariosMunicipioSeeder::class, '--force' => true]);
+            $this->call('db:seed', ['--class' => PerfisUsuariosMunicipioSeeder::class, '--force' => true]);
 
             foreach ($seeders as $seederClass) {
                 $this->call('db:seed', ['--class' => $seederClass, '--force' => true]);
@@ -80,22 +87,24 @@ final class IeducarAcessos extends Command
     {
         return match ($slug) {
             'itamari-ba' => [
-                \iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItamariBaSmeApoioUsersSeeder::class,
+                ItamariBaSmeApoioUsersSeeder::class,
             ],
             'tanquinho-ba' => [
-                \iEducar\Packages\BuritiSetup\Database\Seeders\Setup\TanquinhoBaSmeApoioUsersSeeder::class,
+                TanquinhoBaSmeApoioUsersSeeder::class,
             ],
             'central-ba' => [
-                \iEducar\Packages\BuritiSetup\Database\Seeders\Setup\CentralBaSmeApoioUsersSeeder::class,
+                CentralBaSmeApoioUsersSeeder::class,
             ],
             'saubara-ba' => [
-                \iEducar\Packages\BuritiSetup\Database\Seeders\Setup\SaubaraBaSmeApoioUsersSeeder::class,
+                SaubaraBaSmeApoioUsersSeeder::class,
             ],
             'jaguaripe-ba' => [
-                \iEducar\Packages\BuritiSetup\Database\Seeders\Setup\JaguaripeBaSmeApoioUsersSeeder::class,
+                JaguaripeBaSmeApoioUsersSeeder::class,
+            ],
+            'formosa-do-rio-preto-ba' => [
+                FormosaDoRioPretoBaSmeApoioUsersSeeder::class,
             ],
             default => [],
         };
     }
 }
-

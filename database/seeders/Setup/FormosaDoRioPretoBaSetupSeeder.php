@@ -2,7 +2,6 @@
 
 namespace iEducar\Packages\BuritiSetup\Database\Seeders\Setup;
 
-use iEducar\Packages\BuritiSetup\FormosaDoRioPretoBa\FormosaDoRioPretoBaMunicipalData;
 use App\Models\LegacyAverageFormula;
 use App\Models\LegacyCourse;
 use App\Models\LegacyEvaluationRule;
@@ -10,6 +9,7 @@ use App\Models\LegacyGeneralConfiguration;
 use App\Models\LegacyInstitution;
 use App\Models\LegacySchool;
 use App\Models\LegacyStageType;
+use iEducar\Packages\BuritiSetup\FormosaDoRioPretoBa\FormosaDoRioPretoBaMunicipalData;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -66,6 +66,8 @@ class FormosaDoRioPretoBaSetupSeeder extends Seeder
 
             $this->desativarTurmasGeradasAutomaticamenteEm2026((int) $instituicao->getKey());
         });
+
+        $this->call(FormosaDoRioPretoBaSmeApoioUsersSeeder::class);
 
         Log::channel('daily')->info('ieducar:setup [formosa-do-rio-preto-ba] — rotina municipal concluída.');
     }

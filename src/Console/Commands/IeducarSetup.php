@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Log;
 class IeducarSetup extends Command
 {
     protected $signature = 'ieducar:setup
-                            {cidade-uf=default-br : Slug cidade-UF (ex.: default-br, itamari-ba, saubara-ba, central-ba, tanquinho-ba, jaguaripe-ba)}
+                            {cidade-uf=default-br : Slug cidade-UF (ex.: default-br, itamari-ba, formosa-do-rio-preto-ba, saubara-ba, central-ba, tanquinho-ba, jaguaripe-ba)}
                             {--skip-master : Não executa o SeederMaster (apenas os seeders municipais do perfil)}
                             {--force-production : Permite execução em APP_ENV=production (use com extremo cuidado)}';
 
