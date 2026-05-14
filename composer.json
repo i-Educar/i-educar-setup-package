@@ -21,24 +21,19 @@
     },
     "autoload": {
         "psr-4": {
-            "iEducar\\Packages\\BuritiSetup\\": "src/",
-            "iEducar\\Packages\\BuritiSetup\\Database\\Seeders\\": "database/seeders/"
-        },
-        "classmap": [
-            "src/cidades/01-itamari",
-            "src/cidades/02-itaparica-ba",
-            "src/cidades/03-formosa-do-rio-preto-ba",
-            "src/cidades/04-saubara-ba",
-            "src/cidades/05-central-ba",
-            "src/cidades/06-belem-pa",
-            "src/cidades/07-fortaleza-ce",
-            "src/cidades/08-porto-alegre-rs",
-            "src/cidades/09-tanquinho-ba",
-            "src/cidades/10-jaguaripe-ba",
-            "src/cidades/11-amelia-rodrigues-ba",
-            "src/cidades/12-milagres-ba",
-            "src/cidades/13-muniz-ferreira-ba"
-        ]
+            "iEducar\\Packages\\BuritiSetup\\Database\\Seeders\\": "database/seeders/",
+            "iEducar\\Packages\\BuritiSetup\\Itamari\\": "src/cidades/01-itamari/",
+            "iEducar\\Packages\\BuritiSetup\\ItaparicaBa\\": "src/cidades/02-itaparica-ba/",
+            "iEducar\\Packages\\BuritiSetup\\FormosaDoRioPretoBa\\": "src/cidades/03-formosa-do-rio-preto-ba/",
+            "iEducar\\Packages\\BuritiSetup\\SaubaraBa\\": "src/cidades/04-saubara-ba/",
+            "iEducar\\Packages\\BuritiSetup\\CentralBa\\": "src/cidades/05-central-ba/",
+            "iEducar\\Packages\\BuritiSetup\\TanquinhoBa\\": "src/cidades/09-tanquinho-ba/",
+            "iEducar\\Packages\\BuritiSetup\\JaguaripeBa\\": "src/cidades/10-jaguaripe-ba/",
+            "iEducar\\Packages\\BuritiSetup\\AmeliaRodriguesBa\\": "src/cidades/11-amelia-rodrigues-ba/",
+            "iEducar\\Packages\\BuritiSetup\\MilagresBa\\": "src/cidades/12-milagres-ba/",
+            "iEducar\\Packages\\BuritiSetup\\MunizFerreiraBa\\": "src/cidades/13-muniz-ferreira-ba/",
+            "iEducar\\Packages\\BuritiSetup\\": "src/"
+        }
     },
     "extra": {
         "laravel": {
