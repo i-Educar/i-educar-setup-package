@@ -8,6 +8,7 @@ use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\FormosaDoRioPretoBaSmeAp
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItamariBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItaparicaBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\JaguaripeBaSmeApoioUsersSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\MunizFerreiraBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\SaubaraBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\TanquinhoBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\IeducarSetupProfiles;
@@ -110,6 +111,9 @@ final class IeducarAcessos extends Command
             ],
             'formosa-do-rio-preto-ba' => [
                 FormosaDoRioPretoBaSmeApoioUsersSeeder::class,
+            ],
+            'muniz-ferreira-ba' => [
+                MunizFerreiraBaSmeApoioUsersSeeder::class,
             ],
             default => [],
         };

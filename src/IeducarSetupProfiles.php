@@ -2,19 +2,19 @@
 
 namespace iEducar\Packages\BuritiSetup;
 
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\AmeliaRodriguesBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\BelemPaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\CentralBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\FormosaDoRioPretoBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\FortalezaCeSetupSeeder;
-use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItaparicaBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItamariBaSetupSeeder;
-use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\PortoAlegreRsSetupSeeder;
-use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\SaubaraBaSetupSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\ItaparicaBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\JaguaripeBaSetupSeeder;
-use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\TanquinhoBaSetupSeeder;
-use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\AmeliaRodriguesBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\MilagresBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\MunizFerreiraBaSetupSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\PortoAlegreRsSetupSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\SaubaraBaSetupSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\TanquinhoBaSetupSeeder;
 
 /**
  * Perfis cidade-UF para o comando `ieducar:setup`.
@@ -130,8 +130,8 @@ final class IeducarSetupProfiles
                 ],
             ],
             'muniz-ferreira-ba' => [
-                'label' => 'Muniz Ferreira (BA) — rascunho',
-                'description' => 'Perfil em elaboração: identidade/regra/calendário provisórios, CSV munizferreira-BA.csv (preencher), pipeline municipal.',
+                'label' => 'Muniz Ferreira (BA)',
+                'description' => 'SMEC: qualitativa/quantitativa (6,0, progressão continuada), 3 trimestres, recuperação no fim do ano, CSV munizferreira-BA.csv, SME Apoio e AEE.',
                 'extra_seeders' => [
                     MunizFerreiraBaSetupSeeder::class,
                 ],

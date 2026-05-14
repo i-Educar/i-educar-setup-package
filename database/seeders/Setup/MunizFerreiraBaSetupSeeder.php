@@ -19,8 +19,9 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Setup municipal Muniz Ferreira/BA (rascunho): identidade provisória, regra quantitativa (média 5,0),
- * 3 trimestres com datas provisórias, CSV de escolas (preencher) e pipeline padrão municipal.
+ * Setup municipal Muniz Ferreira/BA: identidade SME, regra numérica 6,0 com progressão continuada,
+ * parecer descritivo por trimestre (geral), recuperação concentrada no fim do ano, 3 trimestres,
+ * CSV `munizferreira-BA.csv`, usuários SME Apoio e pipeline municipal.
  *
  * Execução: `php artisan ieducar:setup muniz-ferreira-ba`.
  */
@@ -33,11 +34,14 @@ class MunizFerreiraBaSetupSeeder extends Seeder
     /** @see \RegraAvaliacao_Model_Nota_TipoValor::NUMERICA */
     private const TIPO_NOTA_NUMERICA = 1;
 
-    /** @see \RegraAvaliacao_Model_TipoProgressao::NAO_CONTINUADA_MEDIA_PRESENCA */
-    private const TIPO_PROGRESSAO_MEDIA_E_PRESENCA = 2;
+    /** @see \RegraAvaliacao_Model_TipoProgressao::CONTINUADA */
+    private const TIPO_PROGRESSAO_CONTINUADA = 1;
 
     /** @see \RegraAvaliacao_Model_TipoPresenca::GERAL (frequência / assiduidade unificada) */
     private const TIPO_PRESENCA_GERAL = 1;
+
+    /** @see \RegraAvaliacao_Model_TipoParecerDescritivo::ETAPA_GERAL */
+    private const PARECER_DESCRITIVO_ETAPA_GERAL = 3;
 
     public function run(): void
     {
@@ -68,7 +72,9 @@ class MunizFerreiraBaSetupSeeder extends Seeder
 
         $this->aplicarDatasTrimestresCalendarioMunicipal($instituicoes->map(fn ($v) => (int) $v)->values()->all());
 
-        $this->command?->info('Setup municipal Muniz Ferreira/BA (rascunho) concluído. Completar dados em MunizFerreiraBaMunicipalData e no CSV.');
+        $this->call(MunizFerreiraBaSmeApoioUsersSeeder::class);
+
+        $this->command?->info('Setup municipal Muniz Ferreira/BA concluído (identidade, regra 6,0, trimestres, CSV, AEE e usuários SME Apoio).');
     }
 
     private function aplicarIdentidadeInstituicao(int $codInstituicao): void
@@ -83,7 +89,7 @@ class MunizFerreiraBaSetupSeeder extends Seeder
             MunizFerreiraBaMunicipalData::ATO_SECRETARIA
         );
 
-        $footer = $linha1."\n\n".trim(MunizFerreiraBaMunicipalData::TEXTO_RODAPE_RASCUNHO);
+        $footer = $linha1."\n\n".trim(MunizFerreiraBaMunicipalData::TEXTO_NORMAS_PEDAGOGICAS);
 
         LegacyInstitution::query()->where('cod_instituicao', $codInstituicao)->update([
             'nm_instituicao' => MunizFerreiraBaMunicipalData::NOME_INSTITUICAO,
@@ -111,6 +117,10 @@ class MunizFerreiraBaSetupSeeder extends Seeder
         ]);
     }
 
+    /**
+     * Ajusta a regra de avaliação padrão da instituição: nota numérica, média 6,0, progressão continuada,
+     * presença geral, parecer descritivo por trimestre (geral) e recuperação concentrada no fim do ano.
+     */
     private function aplicarRegraAvaliacaoQuantitativa(int $instituicaoId): void
     {
         $regra = LegacyEvaluationRule::query()
@@ -141,16 +151,16 @@ class MunizFerreiraBaSetupSeeder extends Seeder
         $payload = [
             'nome' => MunizFerreiraBaMunicipalData::NOME_REGRA_AVALIACAO,
             'tipo_nota' => self::TIPO_NOTA_NUMERICA,
-            'tipo_progressao' => self::TIPO_PROGRESSAO_MEDIA_E_PRESENCA,
+            'tipo_progressao' => self::TIPO_PROGRESSAO_CONTINUADA,
             'tipo_presenca' => self::TIPO_PRESENCA_GERAL,
             'tabela_arredondamento_id' => $tabelaNumericaId,
             'tabela_arredondamento_id_conceitual' => null,
             'disciplinas_aglutinadas' => null,
             'media' => MunizFerreiraBaMunicipalData::MEDIA_APROVACAO,
-            'porcentagem_presenca' => 75.0,
-            'parecer_descritivo' => 0,
+            'porcentagem_presenca' => MunizFerreiraBaMunicipalData::FREQUENCIA_MINIMA_PERCENTUAL,
+            'parecer_descritivo' => self::PARECER_DESCRITIVO_ETAPA_GERAL,
             'media_recuperacao' => MunizFerreiraBaMunicipalData::MEDIA_APROVACAO,
-            'tipo_recuperacao_paralela' => LegacyEvaluationRule::PARALLEL_REMEDIAL_PER_STAGE,
+            'tipo_recuperacao_paralela' => LegacyEvaluationRule::PARALLEL_REMEDIAL_NONE,
             'tipo_calculo_recuperacao_paralela' => LegacyEvaluationRule::PARALLEL_REMEDIAL_AVERAGE_SCORE,
             'media_recuperacao_paralela' => MunizFerreiraBaMunicipalData::MEDIA_APROVACAO,
             'nota_maxima_geral' => 10,
@@ -180,7 +190,7 @@ class MunizFerreiraBaSetupSeeder extends Seeder
             [
                 'ref_usuario_cad' => self::USUARIO_CAD,
                 'data_cadastro' => now(),
-                'descricao' => 'Períodos avaliativos trimestrais (rede municipal Muniz Ferreira/BA — rascunho).',
+                'descricao' => 'Períodos avaliativos trimestrais (rede municipal Muniz Ferreira/BA).',
                 'ativo' => 1,
             ]
         );

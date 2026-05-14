@@ -22,7 +22,7 @@ O `composer.json` do pacote mapeia cada município com PHP em **PSR-4** (`iEduca
 | `10-jaguaripe-ba` | `jaguaripe-ba` | Sim (`JaguaripeBa\`) | |
 | `11-amelia-rodrigues-ba` | `amelia-rodrigues-ba` | Sim (`AmeliaRodriguesBa\`) | |
 | `12-milagres-ba` | `milagres-ba` | Sim (`MilagresBa\`) em `src/MilagresBa/` | Doc executiva nesta pasta; código municipal na raiz `src/` |
-| `13-muniz-ferreira-ba` | `muniz-ferreira-ba` | Sim (`MunizFerreiraBa\`) | Perfil **em rascunho** (ver label em `IeducarSetupProfiles`) |
+| `13-muniz-ferreira-ba` | `muniz-ferreira-ba` | Sim (`MunizFerreiraBa\`) | CSV `munizferreira-BA.csv`; `MunizFerreiraBaSmeApoioUsersSeeder`; identidade e regra na classe municipal |
 
 ## Documentação executiva (fora do Git)
 
