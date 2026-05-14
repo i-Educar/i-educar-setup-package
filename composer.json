@@ -1,7 +1,7 @@
 {
     "name": "buriti/i-educar-setup-package",
     "description": "Comandos ieducar:setup e ieducar:matriculas com perfis municipais (slug) para o i-Educar.",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "type": "library",
     "license": "GPL-2.0-or-later",
     "keywords": [
@@ -33,7 +33,19 @@
             "iEducar\\Packages\\BuritiSetup\\MilagresBa\\": "src/cidades/12-milagres-ba/",
             "iEducar\\Packages\\BuritiSetup\\MunizFerreiraBa\\": "src/cidades/13-muniz-ferreira-ba/",
             "iEducar\\Packages\\BuritiSetup\\": "src/"
-        }
+        },
+        "classmap": [
+            "src/cidades/01-itamari",
+            "src/cidades/02-itaparica-ba",
+            "src/cidades/03-formosa-do-rio-preto-ba",
+            "src/cidades/04-saubara-ba",
+            "src/cidades/05-central-ba",
+            "src/cidades/09-tanquinho-ba",
+            "src/cidades/10-jaguaripe-ba",
+            "src/cidades/11-amelia-rodrigues-ba",
+            "src/cidades/12-milagres-ba",
+            "src/cidades/13-muniz-ferreira-ba"
+        ]
     },
     "extra": {
         "laravel": {
@@ -42,7 +54,10 @@
             ]
         },
         "ieducar": {
-            "compatible": ["2.10", "2.11"]
+            "compatible": [
+                "2.10",
+                "2.11"
+            ]
         }
     },
     "config": {
