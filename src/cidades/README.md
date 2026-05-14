@@ -4,7 +4,9 @@ Pastas numeradas na ordem em que os perfis foram consolidados no pacote (referê
 
 Os slugs do comando `php artisan ieducar:setup <slug>` estão definidos em `src/IeducarSetupProfiles.php`.
 
-O `composer.json` do pacote mapeia cada município com PHP em **PSR-4** (`iEducar\Packages\BuritiSetup\<Municipio>\` → pasta em `src/cidades/…`) e inclui as mesmas pastas em **`classmap`**, para garantir autoload mesmo quando o merge de autoload do projeto host falha.
+O `composer.json` do pacote mapeia cada município com PHP em **PSR-4** (`iEducar\Packages\BuritiSetup\<Municipio>\` → pasta em `src/cidades/…`) e inclui essas pastas em **`classmap`**, para garantir autoload mesmo quando o merge de autoload do projeto host falha.
+
+**Exceção Milagres/BA:** as classes `MilagresBa\*` vivem em `src/MilagresBa/` (caminho canónico do prefixo genérico `BuritiSetup\` → `src/`), para o autoload não depender de mapeamento extra; em `cidades/12-milagres-ba/` ficam só artefactos locais (ex.: doc executiva).
 
 | Pasta | Slug `ieducar:setup` | Código PHP | Notas |
 |-------|----------------------|------------|--------|
@@ -19,7 +21,7 @@ O `composer.json` do pacote mapeia cada município com PHP em **PSR-4** (`iEduca
 | `09-tanquinho-ba` | `tanquinho-ba` | Sim (`TanquinhoBa\`) | |
 | `10-jaguaripe-ba` | `jaguaripe-ba` | Sim (`JaguaripeBa\`) | |
 | `11-amelia-rodrigues-ba` | `amelia-rodrigues-ba` | Sim (`AmeliaRodriguesBa\`) | |
-| `12-milagres-ba` | `milagres-ba` | Sim (`MilagresBa\`) | |
+| `12-milagres-ba` | `milagres-ba` | Sim (`MilagresBa\`) em `src/MilagresBa/` | Doc executiva nesta pasta; código municipal na raiz `src/` |
 | `13-muniz-ferreira-ba` | `muniz-ferreira-ba` | Sim (`MunizFerreiraBa\`) | Perfil **em rascunho** (ver label em `IeducarSetupProfiles`) |
 
 ## Documentação executiva (fora do Git)
