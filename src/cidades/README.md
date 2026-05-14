@@ -2,20 +2,25 @@
 
 Pastas numeradas na ordem em que os perfis foram consolidados no pacote (referência para priorização e onboarding).
 
-O `composer.json` do pacote inclui em **`classmap`** as pastas com **classes PHP** municipais (`01`–`10`), para garantir autoload mesmo quando o projeto host não varre recursivamente a árvore inteira de `src/cidades/`.
+Os slugs do comando `php artisan ieducar:setup <slug>` estão definidos em `src/IeducarSetupProfiles.php`.
 
-| Pasta | Slug `ieducar:setup` | Código PHP |
-|-------|----------------------|-------------|
-| `01-itamari` | `itamari-ba` | Sim (`Itamari\`) |
-| `02-itaparica-ba` | `itaparica-ba` | Sim (`ItaparicaBa\`) |
-| `03-formosa-do-rio-preto-ba` | `formosa-do-rio-preto-ba` | Sim (`FormosaDoRioPretoBa\`) |
-| `04-saubara-ba` | `saubara-ba` | Sim (`SaubaraBa\`) |
-| `05-central-ba` | `central-ba` | Sim (`CentralBa\`) |
-| `06-belem-pa` | `belem-pa` | Stub — seeder em `database/seeders/Setup/` |
-| `07-fortaleza-ce` | `fortaleza-ce` | Stub |
-| `08-porto-alegre-rs` | `porto-alegre-rs` | Stub |
-| `09-tanquinho-ba` | `tanquinho-ba` | Sim (`TanquinhoBa\`) |
-| `10-jaguaripe-ba` | `jaguaripe-ba` | Sim (`JaguaripeBa\`) |
+O `composer.json` do pacote mapeia cada município com PHP em **PSR-4** (`iEducar\Packages\BuritiSetup\<Municipio>\` → pasta em `src/cidades/…`) e inclui as mesmas pastas em **`classmap`**, para garantir autoload mesmo quando o merge de autoload do projeto host falha.
+
+| Pasta | Slug `ieducar:setup` | Código PHP | Notas |
+|-------|----------------------|------------|--------|
+| `01-itamari` | `itamari-ba` | Sim (`Itamari\`) | |
+| `02-itaparica-ba` | `itaparica-ba` | Sim (`ItaparicaBa\`) | |
+| `03-formosa-do-rio-preto-ba` | `formosa-do-rio-preto-ba` | Sim (`FormosaDoRioPretoBa\`) | |
+| `04-saubara-ba` | `saubara-ba` | Sim (`SaubaraBa\`) | |
+| `05-central-ba` | `central-ba` | Sim (`CentralBa\`) | |
+| `06-belem-pa` | `belem-pa` | Stub — seeder em `database/seeders/Setup/` | Sem classes municipais nesta pasta |
+| `07-fortaleza-ce` | `fortaleza-ce` | Stub | Idem |
+| `08-porto-alegre-rs` | `porto-alegre-rs` | Stub | Idem |
+| `09-tanquinho-ba` | `tanquinho-ba` | Sim (`TanquinhoBa\`) | |
+| `10-jaguaripe-ba` | `jaguaripe-ba` | Sim (`JaguaripeBa\`) | |
+| `11-amelia-rodrigues-ba` | `amelia-rodrigues-ba` | Sim (`AmeliaRodriguesBa\`) | |
+| `12-milagres-ba` | `milagres-ba` | Sim (`MilagresBa\`) | |
+| `13-muniz-ferreira-ba` | `muniz-ferreira-ba` | Sim (`MunizFerreiraBa\`) | Perfil **em rascunho** (ver label em `IeducarSetupProfiles`) |
 
 ## Documentação executiva (fora do Git)
 
