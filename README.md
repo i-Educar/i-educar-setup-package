@@ -59,6 +59,18 @@ php artisan ieducar:matriculas --por-turma=10
 
 - **Sequência de enturmação (infantil/fundamental)**: após o seed base do app e no pipeline municipal após o AEE (quando aplicável), o pacote garante a sequência de anos/séries em `pmieducar.sequencia_serie` para cursos de **Educação Infantil** e **Ensino Fundamental** disponíveis no ano vigente, usando como referência os cursos presentes nas turmas do ano anterior.
 
+## Compatibilidade legada (`Portabilis_Model_Report_TipoBoletim`)
+
+O cadastro de turma (`educar_turma_cad.php`) e a API de turmas usam o enum `Portabilis_Model_Report_TipoBoletim` (tipos de boletim). No i-Educar 2.11+ essa classe fica em `src/Legacy/Portabilis/Model/Report/TipoBoletim.php` (classmap do Composer da aplicação). Se o deploy não tiver esse ficheiro ou não rodou `composer dump-autoload` após atualizar o core, ocorre *Class not found*.
+
+O pacote registra um **shim** em `src/Legacy/compat/` (carregado pelo `BuritiSetupServiceProvider` e pelo autoload `files` do pacote). Ele só define a classe se o core ainda não a tiver carregado. Após atualizar o pacote para **1.1.6+**, execute na raiz do i-Educar:
+
+```bash
+composer update buriti/i-educar-setup-package
+composer dump-autoload -o
+php artisan optimize:clear
+```
+
 ## Documentação
 
 | Documento | Conteúdo |

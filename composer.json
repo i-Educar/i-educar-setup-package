@@ -1,7 +1,7 @@
 {
     "name": "buriti/i-educar-setup-package",
     "description": "Comandos ieducar:setup e ieducar:matriculas com perfis municipais (slug) para o i-Educar.",
-    "version": "1.1.5",
+    "version": "1.1.6",
     "type": "library",
     "license": "GPL-2.0-or-later",
     "keywords": [
@@ -20,6 +20,9 @@
         "illuminate/support": "^11.0|^12.0"
     },
     "autoload": {
+        "files": [
+            "src/Legacy/compat/register_portabilis_tipo_boletim.php"
+        ],
         "psr-4": {
             "iEducar\\Packages\\BuritiSetup\\Database\\Seeders\\": "database/seeders/",
             "iEducar\\Packages\\BuritiSetup\\Itamari\\": "src/cidades/01-itamari/",

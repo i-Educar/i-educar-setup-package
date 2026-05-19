@@ -12,7 +12,10 @@ class BuritiSetupServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $tipoBoletimCompat = dirname(__DIR__) . '/Legacy/compat/register_portabilis_tipo_boletim.php';
+        if (is_readable($tipoBoletimCompat)) {
+            require_once $tipoBoletimCompat;
+        }
     }
 
     public function boot(): void
