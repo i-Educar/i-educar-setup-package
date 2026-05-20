@@ -13,7 +13,6 @@ use App\Models\LegacySchool;
 use App\Models\LegacySchoolAcademicYear;
 use App\Models\LegacyStageType;
 use App\Models\LegacyValueRoundingTable;
-use iEducar\Packages\BuritiSetup\SaubaraBa\SaubaraBaEducacaoInfantilConfigurator;
 use iEducar\Packages\BuritiSetup\SaubaraBa\SaubaraBaMunicipalData;
 use iEducar\Packages\BuritiSetup\SaubaraBa\SaubaraBaSchoolCsvSynchronizer;
 use iEducar\Packages\BuritiSetup\Shared\GerarSequenciaEnturmacaoCursosSeeder;
@@ -23,10 +22,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Setup municipal Saubara/BA: identidade, regra avaliativa qualitativa (trimestre + recuperação por etapa),
- * Educação Infantil em 5 grupos (creche + pré-escola, 800 h / 200 dias), sequência de enturmação,
- * turmas por escola, módulo trimestral, perfis e AEE.
+ * Educação Infantil conforme `ieducar:setup --infantil=…` (padrão: 5 grupos), módulo trimestral, perfis e AEE.
  *
- * Execução típica: `php artisan ieducar:setup saubara-ba` (idempotente; pode rerodar para corrigir infantil/turmas).
+ * Execução: `php artisan ieducar:setup saubara-ba` ou `… --infantil=bncc-4-etapas` para o arranjo BNCC anterior.
  */
 class SaubaraBaSetupSeeder extends Seeder
 {
@@ -67,9 +65,12 @@ class SaubaraBaSetupSeeder extends Seeder
         $instituicaoAlvoCsv = (int) $instituicoes->first();
         (new SaubaraBaSchoolCsvSynchronizer($this->command))->sync($instituicaoAlvoCsv);
 
-        $this->runMunicipalStandardPostEscolasPipeline(withMunicipalAeeGeral: true);
-
-        (new SaubaraBaEducacaoInfantilConfigurator($this->command))->aplicar($instIds);
+        $this->runMunicipalStandardPostEscolasPipeline(
+            withMunicipalAeeGeral: true,
+            aplicarEducacaoInfantil: true,
+            instituicaoIds: $instIds,
+            anoLetivoEducacaoInfantil: SaubaraBaMunicipalData::anoLetivoTrimestres(),
+        );
 
         $this->call(GerarSequenciaEnturmacaoCursosSeeder::class);
 

@@ -7,7 +7,9 @@ use App\Models\LegacyGrade;
 use App\Models\LegacySchool;
 use Database\Seeders\SeederMaster;
 use iEducar\Packages\BuritiSetup\IeducarSetupProfiles;
+use iEducar\Packages\BuritiSetup\Shared\EducacaoInfantilSetupPadrao;
 use iEducar\Packages\BuritiSetup\Shared\GerarSequenciaEnturmacaoCursosSeeder;
+use iEducar\Packages\BuritiSetup\Shared\IeducarSetupContext;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
@@ -17,6 +19,7 @@ class IeducarSetup extends Command
     protected $signature = 'ieducar:setup
                             {cidade-uf=default-br : Slug cidade-UF (ex.: default-br, itamari-ba, formosa-do-rio-preto-ba, saubara-ba, central-ba, tanquinho-ba, jaguaripe-ba, amelia-rodrigues-ba, milagres-ba, muniz-ferreira-ba)}
                             {--skip-master : Não executa o SeederMaster (apenas os seeders municipais do perfil)}
+                            {--infantil= : Padrão Educação Infantil: grupos-5-creche-pre (padrão) ou bncc-4-etapas}
                             {--force-production : Permite execução em APP_ENV=production (use com extremo cuidado)}';
 
     protected $description = 'Configura o i-Educar por perfil cidade-UF: padrão nacional (default-br) + rotinas municipais opcionais';
@@ -42,8 +45,22 @@ class IeducarSetup extends Command
         $profile = $profiles[$cidadeUf];
         IeducarSetupProfiles::setActiveSlug($cidadeUf);
 
+        try {
+            $padraoInfantil = EducacaoInfantilSetupPadrao::resolve(
+                $this->option('infantil') ?: env('IEDUCAR_SETUP_INFANTIL_PADRAO')
+            );
+        } catch (\InvalidArgumentException $e) {
+            $this->error($e->getMessage());
+            $this->line('Slugs disponíveis: '.implode(', ', EducacaoInfantilSetupPadrao::slugs()));
+
+            return self::FAILURE;
+        }
+
+        IeducarSetupContext::setEducacaoInfantilPadrao($padraoInfantil);
+
         $this->info('🚀 Iniciando configuração automática do i-Educar...');
         $this->line("📍 Perfil: {$profile['label']} ({$cidadeUf})");
+        $this->line('👶 Educação Infantil: '.EducacaoInfantilSetupPadrao::label($padraoInfantil).' ('.$padraoInfantil.')');
         if (!empty($profile['description'])) {
             $this->line('   ' . $profile['description']);
         }

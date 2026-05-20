@@ -59,6 +59,20 @@ php artisan ieducar:matriculas --por-turma=10
 
 - **Sequência de enturmação (infantil/fundamental)**: após o seed base do app e no pipeline municipal após o AEE (quando aplicável), o pacote garante a sequência de anos/séries em `pmieducar.sequencia_serie` para cursos de **Educação Infantil** e **Ensino Fundamental** disponíveis no ano vigente, usando como referência os cursos presentes nas turmas do ano anterior.
 
+## Educação Infantil (`--infantil`)
+
+Nos perfis municipais com pipeline padrão, o setup reconfigura a infantil após o `ConfiguracaoEscolarSeeder`:
+
+```bash
+# Padrão (5 grupos — creche + pré-escola)
+php artisan ieducar:setup saubara-ba
+
+# Arranjo BNCC anterior (4 etapas)
+php artisan ieducar:setup saubara-ba --infantil=bncc-4-etapas
+```
+
+Slugs: `grupos-5-creche-pre` | `bncc-4-etapas`. Variável `.env`: `IEDUCAR_SETUP_INFANTIL_PADRAO`.
+
 ## Compatibilidade legada (`Portabilis_Model_Report_TipoBoletim`)
 
 O cadastro de turma (`educar_turma_cad.php`) e a API de turmas usam o enum `Portabilis_Model_Report_TipoBoletim` (tipos de boletim). No i-Educar 2.11+ essa classe fica em `src/Legacy/Portabilis/Model/Report/TipoBoletim.php` (classmap do Composer da aplicação). Se o deploy não tiver esse ficheiro ou não rodou `composer dump-autoload` após atualizar o core, ocorre *Class not found*.

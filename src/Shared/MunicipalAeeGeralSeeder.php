@@ -16,7 +16,7 @@ final class MunicipalAeeGeralSeeder extends Seeder
 {
     public function run(): void
     {
-        if (! class_exists(AeeSeeder::class)) {
+        if (!class_exists(AeeSeeder::class)) {
             $this->command?->warn('Database\\Seeders\\AeeSeeder não encontrado; AEE geral ignorado.');
 
             return;

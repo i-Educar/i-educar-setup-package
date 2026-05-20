@@ -11,12 +11,23 @@ Configura o i-Educar em duas etapas lógicas:
 ### Assinatura
 
 ```text
-php artisan ieducar:setup {cidade-uf=default-br} {--skip-master} {--force-production}
+php artisan ieducar:setup {cidade-uf=default-br} {--skip-master} {--infantil=} {--force-production}
 ```
 
 ### Argumento
 
 - `cidade-uf` (padrão: `default-br`): slug do perfil (minúsculas, hífen). Lista em [`PERFIS-MUNICIPAIS.md`](PERFIS-MUNICIPAIS.md).
+
+### Opção `--infantil`
+
+Define o padrão de **Educação Infantil** nos seeders municipais que usam o pipeline padrão (`MunicipalSetupSupport`). Se omitida, vale **`grupos-5-creche-pre`** (novo padrão).
+
+| Slug | Descrição |
+|------|-----------|
+| `grupos-5-creche-pre` | 5 grupos: I–III (creche) + 4–5 (pré-escola); 800 h e 200 dias letivos; sequência e turmas |
+| `bncc-4-etapas` | Berçário I/II, Maternal, Pré-Escolar (arranho anterior do ConfiguracaoEscolarSeeder) |
+
+Alternativa no `.env`: `IEDUCAR_SETUP_INFANTIL_PADRAO=bncc-4-etapas`
 
 ### Comportamento
 
@@ -29,7 +40,9 @@ php artisan ieducar:setup {cidade-uf=default-br} {--skip-master} {--force-produc
 ```bash
 php artisan ieducar:setup
 php artisan ieducar:setup default-br
-php artisan ieducar:setup formosa-do-rio-preto-ba
+php artisan ieducar:setup saubara-ba
+php artisan ieducar:setup saubara-ba --infantil=bncc-4-etapas
+php artisan ieducar:setup central-ba --infantil=grupos-5-creche-pre
 ```
 
 ---

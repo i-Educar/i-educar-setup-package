@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace iEducar\Packages\BuritiSetup\SaubaraBa;
+namespace iEducar\Packages\BuritiSetup\Shared;
 
 use App\Models\LegacyCourse;
 use App\Models\LegacyDiscipline;
@@ -22,16 +22,22 @@ use Database\Seeders\GerarTurmasSeeder;
 use Illuminate\Console\Command;
 
 /**
- * Reconfigura a Educação Infantil da rede Saubara/BA: 5 grupos (creche + pré-escola),
- * sequência de enturmação, vínculos escola/série/disciplinas e turmas por escola municipal.
+ * Aplica o padrão de Educação Infantil escolhido em {@see IeducarSetupContext}:
+ * sequência de enturmação, vínculos escola/série/disciplinas e turmas.
  */
-final class SaubaraBaEducacaoInfantilConfigurator
+final class EducacaoInfantilConfigurator
 {
     private const USUARIO_CAD = 1;
 
+    private readonly string $padrao;
+
     public function __construct(
+        ?string $padrao = null,
         private readonly ?Command $artisan = null,
-    ) {}
+        private readonly ?int $anoCalendario = null,
+    ) {
+        $this->padrao = EducacaoInfantilSetupPadrao::resolve($padrao ?? IeducarSetupContext::educacaoInfantilPadrao());
+    }
 
     /**
      * @param  array<int>  $instituicaoIds
@@ -39,22 +45,29 @@ final class SaubaraBaEducacaoInfantilConfigurator
     public function aplicar(array $instituicaoIds): void
     {
         if ($instituicaoIds === []) {
-            $this->artisan?->warn('Saubara/BA — Educação Infantil: nenhuma instituição alvo.');
+            $this->artisan?->warn('Educação Infantil: nenhuma instituição alvo.');
 
             return;
         }
 
+        $this->artisan?->info(sprintf(
+            'Educação Infantil — padrão «%s»: %s',
+            $this->padrao,
+            EducacaoInfantilSetupPadrao::label($this->padrao)
+        ));
+
         $anos = $this->anosLetivosAlvo();
-        $disciplinasInfantil = AreaConhecimentoBnccSeeder::getDisciplinasPorCurso()[SaubaraBaMunicipalData::CURSO_EDUCACAO_INFANTIL] ?? [];
+        $seriesDef = EducacaoInfantilDefinicoes::series($this->padrao);
+        $disciplinasInfantil = AreaConhecimentoBnccSeeder::getDisciplinasPorCurso()[EducacaoInfantilDefinicoes::CURSO_NOME] ?? [];
 
         foreach ($instituicaoIds as $instituicaoId) {
-            $curso = $this->garantirCursoEducacaoInfantil($instituicaoId);
+            $curso = $this->garantirCursoEducacaoInfantil($instituicaoId, $seriesDef);
             if ($curso === null) {
                 continue;
             }
 
-            $series = $this->garantirSeriesInfantil($curso);
-            $this->desativarSeriesLegadoBncc($curso, $series);
+            $series = $this->garantirSeriesInfantil($curso, $seriesDef);
+            $this->desativarSeriesDoOutroPadrao($curso, $series);
             $this->garantirSequenciaEnturmacao($series);
 
             $regra = LegacyEvaluationRule::query()
@@ -82,14 +95,15 @@ final class SaubaraBaEducacaoInfantilConfigurator
             }
 
             $this->artisan?->info(sprintf(
-                'Saubara/BA — Educação Infantil: curso %d, %d grupos, %d escola(s), sequência e vínculos aplicados.',
+                'Educação Infantil (inst. %d): curso %d, %d série(s), %d escola(s).',
+                $instituicaoId,
                 $curso->cod_curso,
                 count($series),
                 $escolas->count()
             ));
         }
 
-        $this->gerarTurmasInfantilFundamental($anos);
+        $this->gerarTurmas($anos);
     }
 
     /**
@@ -97,31 +111,34 @@ final class SaubaraBaEducacaoInfantilConfigurator
      */
     private function anosLetivosAlvo(): array
     {
-        $anoCalendario = SaubaraBaMunicipalData::anoLetivoTrimestres();
+        $anoCalendario = $this->anoCalendario ?? (int) date('Y');
         $anoCorrente = (int) date('Y');
 
         return array_values(array_unique([$anoCalendario - 1, $anoCalendario, $anoCorrente]));
     }
 
-    private function garantirCursoEducacaoInfantil(int $instituicaoId): ?LegacyCourse
+    /**
+     * @param  list<array{nm_serie: string, etapa_curso: int, etapa_educacenso: int, subetapa: string, concluinte: int}>  $seriesDef
+     */
+    private function garantirCursoEducacaoInfantil(int $instituicaoId, array $seriesDef): ?LegacyCourse
     {
         $curso = LegacyCourse::query()
             ->where('ref_cod_instituicao', $instituicaoId)
-            ->where('nm_curso', SaubaraBaMunicipalData::CURSO_EDUCACAO_INFANTIL)
+            ->where('nm_curso', EducacaoInfantilDefinicoes::CURSO_NOME)
             ->first();
 
         if ($curso === null) {
             $this->artisan?->warn(
-                "Instituição {$instituicaoId}: curso «".SaubaraBaMunicipalData::CURSO_EDUCACAO_INFANTIL.'» não encontrado. '.
-                'Execute ConfiguracaoEscolarSeeder (ieducar:setup) antes de reconfigurar a infantil.'
+                "Instituição {$instituicaoId}: curso «".EducacaoInfantilDefinicoes::CURSO_NOME.'» não encontrado. '.
+                'Execute ConfiguracaoEscolarSeeder (ieducar:setup) antes.'
             );
 
             return null;
         }
 
         $curso->update([
-            'qtd_etapas' => count(SaubaraBaMunicipalData::seriesEducacaoInfantil()),
-            'carga_horaria' => SaubaraBaMunicipalData::CARGA_HORARIA_SERIE_INFANTIL,
+            'qtd_etapas' => count($seriesDef),
+            'carga_horaria' => EducacaoInfantilDefinicoes::CARGA_HORARIA,
             'padrao_ano_escolar' => true,
             'ativo' => 1,
         ]);
@@ -130,13 +147,14 @@ final class SaubaraBaEducacaoInfantilConfigurator
     }
 
     /**
+     * @param  list<array{nm_serie: string, etapa_curso: int, etapa_educacenso: int, subetapa: string, concluinte: int}>  $seriesDef
      * @return list<LegacyGrade>
      */
-    private function garantirSeriesInfantil(LegacyCourse $curso): array
+    private function garantirSeriesInfantil(LegacyCourse $curso, array $seriesDef): array
     {
         $grades = [];
 
-        foreach (SaubaraBaMunicipalData::seriesEducacaoInfantil() as $def) {
+        foreach ($seriesDef as $def) {
             $grade = LegacyGrade::query()->firstOrCreate(
                 [
                     'ref_cod_curso' => $curso->cod_curso,
@@ -144,8 +162,8 @@ final class SaubaraBaEducacaoInfantilConfigurator
                 ],
                 [
                     'etapa_curso' => $def['etapa_curso'],
-                    'carga_horaria' => SaubaraBaMunicipalData::CARGA_HORARIA_SERIE_INFANTIL,
-                    'dias_letivos' => SaubaraBaMunicipalData::DIAS_LETIVOS_SERIE_INFANTIL,
+                    'carga_horaria' => EducacaoInfantilDefinicoes::CARGA_HORARIA,
+                    'dias_letivos' => EducacaoInfantilDefinicoes::DIAS_LETIVOS,
                     'etapa_educacenso' => $def['etapa_educacenso'],
                     'descricao' => $def['subetapa'],
                     'concluinte' => $def['concluinte'],
@@ -157,8 +175,8 @@ final class SaubaraBaEducacaoInfantilConfigurator
 
             $grade->update([
                 'etapa_curso' => $def['etapa_curso'],
-                'carga_horaria' => SaubaraBaMunicipalData::CARGA_HORARIA_SERIE_INFANTIL,
-                'dias_letivos' => SaubaraBaMunicipalData::DIAS_LETIVOS_SERIE_INFANTIL,
+                'carga_horaria' => EducacaoInfantilDefinicoes::CARGA_HORARIA,
+                'dias_letivos' => EducacaoInfantilDefinicoes::DIAS_LETIVOS,
                 'etapa_educacenso' => $def['etapa_educacenso'],
                 'descricao' => $def['subetapa'],
                 'concluinte' => $def['concluinte'],
@@ -174,10 +192,11 @@ final class SaubaraBaEducacaoInfantilConfigurator
     /**
      * @param  list<LegacyGrade>  $seriesAtivas
      */
-    private function desativarSeriesLegadoBncc(LegacyCourse $curso, array $seriesAtivas): void
+    private function desativarSeriesDoOutroPadrao(LegacyCourse $curso, array $seriesAtivas): void
     {
         $nomesAtivos = array_map(fn (LegacyGrade $g) => $g->nm_serie, $seriesAtivas);
-        $legado = SaubaraBaMunicipalData::SERIES_INFANTIL_LEGADO_DESATIVAR;
+        $nomesOutroPadrao = EducacaoInfantilDefinicoes::seriesOutroPadraoParaDesativar($this->padrao);
+        $nomesSeriesPadraoAtivo = array_column(EducacaoInfantilDefinicoes::series($this->padrao), 'nm_serie');
 
         $candidatas = LegacyGrade::query()
             ->where('ref_cod_curso', $curso->cod_curso)
@@ -187,10 +206,10 @@ final class SaubaraBaEducacaoInfantilConfigurator
 
         foreach ($candidatas as $grade) {
             $nome = $grade->nm_serie;
-            $ehLegado = in_array($nome, $legado, true)
-                || !in_array($nome, array_column(SaubaraBaMunicipalData::seriesEducacaoInfantil(), 'nm_serie'), true);
+            $ehDoOutroPadrao = in_array($nome, $nomesOutroPadrao, true)
+                || !in_array($nome, $nomesSeriesPadraoAtivo, true);
 
-            if (!$ehLegado) {
+            if (!$ehDoOutroPadrao) {
                 continue;
             }
 
@@ -201,14 +220,14 @@ final class SaubaraBaEducacaoInfantilConfigurator
 
             if ($turmasAtivas > 0) {
                 $this->artisan?->warn(
-                    "Série «{$nome}» (cod_serie={$grade->cod_serie}) mantida ativa: {$turmasAtivas} turma(s) ativa(s). Migre enturmações antes de desativar."
+                    "Série «{$nome}» (cod_serie={$grade->cod_serie}) mantida ativa: {$turmasAtivas} turma(s). Migre enturmações antes de desativar."
                 );
 
                 continue;
             }
 
             $grade->update(['ativo' => 0]);
-            $this->artisan?->line("Série legada «{$nome}» desativada (sem turmas ativas).");
+            $this->artisan?->line("Série «{$nome}» desativada (padrão alternativo, sem turmas ativas).");
         }
     }
 
@@ -352,12 +371,8 @@ final class SaubaraBaEducacaoInfantilConfigurator
         }
     }
 
-    /**
-     * Gera turmas para todos os cursos/séries vinculados às escolas (inclui Fundamental já configurado).
-     *
-     * @param  array<int>  $anos
-     */
-    private function gerarTurmasInfantilFundamental(array $anos): void
+    /** @param array<int> $anos */
+    private function gerarTurmas(array $anos): void
     {
         if (!class_exists(GerarTurmasSeeder::class)) {
             $this->artisan?->warn('GerarTurmasSeeder não encontrado; turmas não geradas automaticamente.');
@@ -368,7 +383,7 @@ final class SaubaraBaEducacaoInfantilConfigurator
         $seeder = new GerarTurmasSeeder;
         $seeder->setCommand($this->artisan);
         $seeder->run(['anos' => $anos]);
-        $this->artisan?->info('Turmas municipais geradas/atualizadas (GerarTurmasSeeder) para os anos: '.implode(', ', $anos));
+        $this->artisan?->info('Turmas geradas/atualizadas (GerarTurmasSeeder) nos anos: '.implode(', ', $anos));
     }
 
     /** @param array<int> $anos */
