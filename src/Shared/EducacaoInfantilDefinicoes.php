@@ -42,6 +42,32 @@ final class EducacaoInfantilDefinicoes
     }
 
     /**
+     * Mapeamento de nomes de série (padrão de origem → padrão destino) para migrar turmas do ano vigente.
+     *
+     * @return array<string, string> nm_serie_origem => nm_serie_destino
+     */
+    public static function mapeamentoNomesSeriesMigracao(string $padraoDestino): array
+    {
+        return match (EducacaoInfantilSetupPadrao::resolve($padraoDestino)) {
+            EducacaoInfantilSetupPadrao::BNCC_4_ETAPAS => [
+                'Grupo I' => 'Berçário I',
+                'Grupo II' => 'Berçário II',
+                'Grupo III' => 'Maternal',
+                'Grupo 4' => 'Pré-Escolar',
+                'Grupo 5' => 'Pré-Escolar',
+            ],
+            default => [
+                'Berçário I' => 'Grupo I',
+                'Berçário II' => 'Grupo II',
+                'Maternal' => 'Grupo III',
+                'Pré-Escolar' => 'Grupo 4',
+                'Pré-escola' => 'Grupo 4',
+                'Pre-Escolar' => 'Grupo 4',
+            ],
+        };
+    }
+
+    /**
      * Nomes de séries do outro padrão — candidatas a desativação quando sem turmas ativas.
      *
      * @return list<string>

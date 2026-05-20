@@ -47,6 +47,60 @@ php artisan ieducar:setup central-ba --infantil=grupos-5-creche-pre
 
 ---
 
+## `ieducar:infantil-padrao`
+
+Troca o padrão de **Educação Infantil** em ambiente já configurado e **migra as turmas ativas** do ano informado para as séries do padrão escolhido.
+
+Útil quando a rede já rodou o setup com um padrão e precisa mudar para o outro **sem refazer todo o `ieducar:setup`**.
+
+### Assinatura
+
+```text
+php artisan ieducar:infantil-padrao {--infantil=grupos-5-creche-pre} {--ano=} {--dry-run} {--apenas-turmas} {--force-production}
+```
+
+### Opções
+
+| Opção | Descrição |
+|-------|-----------|
+| `--infantil` | `grupos-5-creche-pre` (padrão se omitido) ou `bncc-4-etapas` |
+| `--ano` | Ano letivo das turmas a migrar (padrão: ano corrente) |
+| `--dry-run` | Simula migração de turmas (lista alterações; não grava séries) |
+| `--apenas-turmas` | Não reconfigura séries/vínculos; só migra turmas do ano |
+| `--force-production` | Permite em produção |
+
+### O que o comando faz
+
+1. Reconfigura curso/séries, sequência de enturmação e vínculos escola/série/disciplinas (salvo `--apenas-turmas` ou `--dry-run`).
+2. Para cada turma **ativa** de Educação Infantil no `--ano`, altera `ref_ref_cod_serie`, nome/sigla e componentes (mapeamento por etapa).
+3. Se já existir turma na série destino na mesma escola: desativa a turma origem **sem matrículas**; com matrículas, avisa conflito.
+4. Gera turmas faltantes no ano (`GerarTurmasSeeder`) e atualiza sequência de enturmação.
+
+### Mapeamento de turmas (resumo)
+
+| De (BNCC) | Para (5 grupos) |
+|-----------|-----------------|
+| Berçário I → Grupo I | Berçário II → Grupo II | Maternal → Grupo III | Pré-Escolar → Grupo 4 |
+
+| De (5 grupos) | Para (BNCC) |
+|---------------|-------------|
+| Grupo I → Berçário I | … | Grupo 4 e 5 → Pré-Escolar |
+
+### Exemplos
+
+```bash
+# Adotar 5 grupos e migrar turmas de 2026
+php artisan ieducar:infantil-padrao --infantil=grupos-5-creche-pre --ano=2026
+
+# Voltar ao BNCC de 4 etapas
+php artisan ieducar:infantil-padrao --infantil=bncc-4-etapas
+
+# Simular
+php artisan ieducar:infantil-padrao --dry-run --ano=2026
+```
+
+---
+
 ## `ieducar:matriculas`
 
 Cria **matrículas fictícias** para testes: alunos, enturmações, notas por componente/etapa e faltas (geral ou por disciplina, conforme regra da turma).

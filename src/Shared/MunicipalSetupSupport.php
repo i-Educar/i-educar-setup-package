@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace iEducar\Packages\BuritiSetup\Shared;
 
-use App\Models\LegacyInstitution;
 use Database\Seeders\CalendarioEscolarSeeder;
 use Database\Seeders\ConfiguracaoEscolarSeeder;
 use Database\Seeders\PerfisUsuariosMunicipioSeeder;
@@ -70,12 +69,7 @@ trait MunicipalSetupSupport
      */
     protected function resolveInstituicoesAlvoSetup(): Collection
     {
-        $envId = env('IEDUCAR_SETUP_INSTITUICAO_ID');
-        if ($envId !== null && $envId !== '') {
-            return collect([(int) $envId]);
-        }
-
-        return LegacyInstitution::query()->pluck('cod_instituicao')->map(fn ($v) => (int) $v);
+        return collect(EducacaoInfantilInstituicaoResolver::ids());
     }
 
     /**

@@ -35,8 +35,14 @@ final class EducacaoInfantilConfigurator
         ?string $padrao = null,
         private readonly ?Command $artisan = null,
         private readonly ?int $anoCalendario = null,
+        private readonly bool $gerarTurmasAoFinal = true,
     ) {
         $this->padrao = EducacaoInfantilSetupPadrao::resolve($padrao ?? IeducarSetupContext::educacaoInfantilPadrao());
+    }
+
+    public function padrao(): string
+    {
+        return $this->padrao;
     }
 
     /**
@@ -103,6 +109,16 @@ final class EducacaoInfantilConfigurator
             ));
         }
 
+        if ($this->gerarTurmasAoFinal) {
+            $this->gerarTurmas($anos);
+        }
+    }
+
+    /**
+     * @param  array<int>  $anos
+     */
+    public function gerarTurmasNosAnos(array $anos): void
+    {
         $this->gerarTurmas($anos);
     }
 

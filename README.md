@@ -73,6 +73,13 @@ php artisan ieducar:setup saubara-ba --infantil=bncc-4-etapas
 
 Slugs: `grupos-5-creche-pre` | `bncc-4-etapas`. Variável `.env`: `IEDUCAR_SETUP_INFANTIL_PADRAO`.
 
+Para **trocar o padrão** e **migrar turmas do ano vigente** em ambiente já em uso:
+
+```bash
+php artisan ieducar:infantil-padrao --infantil=grupos-5-creche-pre --ano=2026
+php artisan ieducar:infantil-padrao --dry-run   # simular
+```
+
 ## Compatibilidade legada (`Portabilis_Model_Report_TipoBoletim`)
 
 O cadastro de turma (`educar_turma_cad.php`) e a API de turmas usam o enum `Portabilis_Model_Report_TipoBoletim` (tipos de boletim). No i-Educar 2.11+ essa classe fica em `src/Legacy/Portabilis/Model/Report/TipoBoletim.php` (classmap do Composer da aplicação). Se o deploy não tiver esse ficheiro ou não rodou `composer dump-autoload` após atualizar o core, ocorre *Class not found*.
