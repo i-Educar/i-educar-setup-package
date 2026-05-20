@@ -104,7 +104,6 @@ final class EducacaoInfantilTurmasMigrador
     private function mapaCodSerieOrigemDestino(
         Collection $seriesPorNome,
         array $mapeamentoNomes,
-        EducacaoInfantilMigracaoTurmasResultado $resultado
     ): array {
         $mapa = [];
 
