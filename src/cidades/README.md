@@ -13,7 +13,7 @@ O `composer.json` do pacote mapeia cada município com PHP em **PSR-4** (`iEduca
 | `01-itamari` | `itamari-ba` | Sim (`Itamari\`) | |
 | `02-itaparica-ba` | `itaparica-ba` | Sim (`ItaparicaBa\`) | |
 | `03-formosa-do-rio-preto-ba` | `formosa-do-rio-preto-ba` | Sim (`FormosaDoRioPretoBa\`) | |
-| `04-saubara-ba` | `saubara-ba` | Sim (`SaubaraBa\`) | |
+| `04-saubara-ba` | `saubara-ba` | Sim (`SaubaraBa\`) | Infantil 5 grupos (creche I–III + pré 4–5), 800 h/200 dias, sequência e turmas |
 | `05-central-ba` | `central-ba` | Sim (`CentralBa\`) | |
 | `06-belem-pa` | `belem-pa` | Stub — seeder em `database/seeders/Setup/` | Sem classes municipais nesta pasta |
 | `07-fortaleza-ce` | `fortaleza-ce` | Stub | Idem |

@@ -13,18 +13,20 @@ use App\Models\LegacySchool;
 use App\Models\LegacySchoolAcademicYear;
 use App\Models\LegacyStageType;
 use App\Models\LegacyValueRoundingTable;
-use Database\Seeders\AeeSeeder;
+use iEducar\Packages\BuritiSetup\SaubaraBa\SaubaraBaEducacaoInfantilConfigurator;
 use iEducar\Packages\BuritiSetup\SaubaraBa\SaubaraBaMunicipalData;
 use iEducar\Packages\BuritiSetup\SaubaraBa\SaubaraBaSchoolCsvSynchronizer;
+use iEducar\Packages\BuritiSetup\Shared\GerarSequenciaEnturmacaoCursosSeeder;
 use iEducar\Packages\BuritiSetup\Shared\MunicipalSetupSupport;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Setup municipal Saubara/BA: identidade, regra avaliativa qualitativa (trimestre + recuperação por etapa),
- * módulo trimestral, perfis de usuário (tipos) e turmas AEE por escola (via {@see AeeSeeder}).
+ * Educação Infantil em 5 grupos (creche + pré-escola, 800 h / 200 dias), sequência de enturmação,
+ * turmas por escola, módulo trimestral, perfis e AEE.
  *
- * Execução típica: `php artisan ieducar:setup saubara-ba`.
+ * Execução típica: `php artisan ieducar:setup saubara-ba` (idempotente; pode rerodar para corrigir infantil/turmas).
  */
 class SaubaraBaSetupSeeder extends Seeder
 {
@@ -66,11 +68,18 @@ class SaubaraBaSetupSeeder extends Seeder
         (new SaubaraBaSchoolCsvSynchronizer($this->command))->sync($instituicaoAlvoCsv);
 
         $this->runMunicipalStandardPostEscolasPipeline(withMunicipalAeeGeral: true);
+
+        (new SaubaraBaEducacaoInfantilConfigurator($this->command))->aplicar($instIds);
+
+        $this->call(GerarSequenciaEnturmacaoCursosSeeder::class);
+
         $this->call(SaubaraBaSmeApoioUsersSeeder::class);
 
         $this->aplicarDatasTrimestresCalendarioMunicipal($instIds);
 
-        $this->command?->info('Setup municipal Saubara/BA concluído (CSV escolas, identidade, regra conceitual, trimestre, perfis, AEE e calendário).');
+        $this->command?->info(
+            'Setup municipal Saubara/BA concluído (CSV, identidade, infantil 5 grupos, turmas, sequência, trimestre, perfis e AEE).'
+        );
     }
 
     private function aplicarIdentidadeInstituicao(int $codInstituicao): void

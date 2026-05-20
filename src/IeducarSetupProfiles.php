@@ -89,7 +89,7 @@ final class IeducarSetupProfiles
             ],
             'saubara-ba' => [
                 'label' => 'Saubara (BA)',
-                'description' => 'Regra conceitual S/A/T/I, trimestres com datas municipais, escolas por CSV, perfis e AEE geral.',
+                'description' => 'Infantil 5 grupos (creche I–III + pré 4–5, 800 h), sequência/turmas, regra S/A/T/I, trimestres, CSV e AEE.',
                 'extra_seeders' => [
                     SaubaraBaSetupSeeder::class,
                 ],
