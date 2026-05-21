@@ -12,5 +12,8 @@ final class EducacaoInfantilMigracaoTurmasResultado
 
     public int $conflitos = 0;
 
+    /** Turmas vazias na série destino desativadas para liberar migração. */
+    public int $conflitosResolvidos = 0;
+
     public int $ignoradas = 0;
 }

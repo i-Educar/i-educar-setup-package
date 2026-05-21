@@ -39,13 +39,18 @@ final class EducacaoInfantilPadraoService
             $this->artisan?->warn('Modo simulação (--dry-run): alterações de turma apenas listadas; séries não gravadas.');
         }
 
+        $configurator = new EducacaoInfantilConfigurator(
+            padrao: $padrao,
+            artisan: $this->artisan,
+            anoCalendario: $anoTurmas,
+            gerarTurmasAoFinal: false,
+            desativarSeriesAoAplicar: false,
+            anoLetivoUnico: true,
+        );
+
         if ($reconfigurarSeries && !$dryRun) {
-            (new EducacaoInfantilConfigurator(
-                padrao: $padrao,
-                artisan: $this->artisan,
-                anoCalendario: $anoTurmas,
-                gerarTurmasAoFinal: false,
-            ))->aplicar($instituicaoIds);
+            $configurator->aplicar($instituicaoIds);
+            $this->artisan?->line('Séries e vínculos do padrão garantidos; migração de turmas do ano '.$anoTurmas.' em seguida.');
         } elseif ($reconfigurarSeries) {
             $this->artisan?->line('(dry-run) Reconfiguração de séries/vínculos seria executada antes da migração de turmas.');
         }
@@ -54,20 +59,15 @@ final class EducacaoInfantilPadraoService
         $resultado = $migrador->migrarAnoVigente($instituicaoIds, $anoTurmas, $dryRun);
 
         if (!$dryRun) {
-            $configurator = new EducacaoInfantilConfigurator(
-                padrao: $padrao,
-                artisan: $this->artisan,
-                anoCalendario: $anoTurmas,
-                gerarTurmasAoFinal: false,
-            );
-            $configurator->gerarTurmasNosAnos([$anoTurmas]);
+            $configurator->desativarSeriesLegadas($instituicaoIds, $anoTurmas);
+            $configurator->gerarTurmasInfantilNosAnos($instituicaoIds, [$anoTurmas]);
 
             $this->artisan?->call('db:seed', [
                 '--class' => GerarSequenciaEnturmacaoCursosSeeder::class,
                 '--force' => true,
             ]);
         } else {
-            $this->artisan?->line('(dry-run) GerarTurmasSeeder e sequência de enturmação não executados.');
+            $this->artisan?->line('(dry-run) Desativação de séries legadas, turmas faltantes e sequência não executados.');
         }
 
         return $resultado;

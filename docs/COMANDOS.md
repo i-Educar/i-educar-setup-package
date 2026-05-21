@@ -1,5 +1,7 @@
 # Referência dos comandos
 
+> **Documentação completa** (todos os comandos, slugs, opções, fluxos e troubleshooting): [`COMANDOS-ARTISAN.md`](COMANDOS-ARTISAN.md)
+
 ## `ieducar:setup`
 
 Configura o i-Educar em duas etapas lógicas:
@@ -184,8 +186,7 @@ php artisan ieducar:acessos {cidade-uf} {--with-perfis} {--force-production}
 
 ### Opções
 
-- `--with-perfis` (padrão: desligado): executa também `Database\Seeders\PerfisUsuariosMunicipioSeeder` **antes** de gerar os acessos.
-  Útil quando o perfil “SME — Apoio (operacional)” ainda não existe na base.
+- `--with-perfis` (legado): mantido por compatibilidade; `PerfisUsuariosMunicipioSeeder` **sempre** roda antes dos seeders de contas.
 - `--force-production` (padrão: desligado): em `APP_ENV=production`, libera a execução apenas quando informado.
 
 ### Exemplos

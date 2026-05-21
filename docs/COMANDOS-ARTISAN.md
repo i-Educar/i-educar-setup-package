@@ -1,0 +1,358 @@
+# Comandos Artisan — `buriti/i-educar-setup-package`
+
+Referência completa dos comandos registrados pelo pacote: assinaturas, argumentos, opções, **slugs**, variações de uso, variáveis de ambiente e fluxos recomendados.
+
+> Resumo rápido: [`COMANDOS.md`](COMANDOS.md) · Perfis municipais: [`PERFIS-MUNICIPAIS.md`](PERFIS-MUNICIPAIS.md)
+
+---
+
+## Visão geral
+
+| Comando | Finalidade | Produção (`APP_ENV=production`) |
+|---------|------------|----------------------------------|
+| `ieducar:setup` | Setup nacional + municipal por slug | Bloqueado sem `--force-production` |
+| `ieducar:infantil-padrao` | Troca padrão infantil + migra turmas do ano | Bloqueado sem `--force-production` |
+| `ieducar:acessos` | Tipos de usuário + contas SME Apoio | Bloqueado sem `--force-production` |
+| `ieducar:sequencia-enturmacao` | Só `sequencia_serie` (infantil/fundamental) | Bloqueado sem `--force-production` |
+| `ieducar:matriculas` | Matrículas/notas/faltas de **teste** | Sem bloqueio automático — **não use em produção real** |
+
+Após instalar ou atualizar o pacote:
+
+```bash
+composer update buriti/i-educar-setup-package
+composer dump-autoload -o
+php artisan optimize:clear
+```
+
+---
+
+## Slugs de perfil municipal (`cidade-uf`)
+
+Argumento do `ieducar:setup` e do `ieducar:acessos`. Formato: **minúsculas**, palavras separadas por **hífen**, sufixo **UF** (`-ba`, `-pa`, etc.).
+
+Definição em código: `iEducar\Packages\BuritiSetup\IeducarSetupProfiles`.
+
+| Slug | Label | Seeders extras (após `SeederMaster`) | `ieducar:acessos` (contas) |
+|------|--------|--------------------------------------|----------------------------|
+| `default-br` | Padrão Brasil | — | — |
+| `belem-pa` | Belém (PA) | `BelemPaSetupSeeder` | — |
+| `fortaleza-ce` | Fortaleza (CE) | `FortalezaCeSetupSeeder` | — |
+| `porto-alegre-rs` | Porto Alegre (RS) | `PortoAlegreRsSetupSeeder` | — |
+| `itamari-ba` | Itamari (BA) | `ItamariBaSetupSeeder` | `ItamariBaSmeApoioUsersSeeder` |
+| `itaparica-ba` | Itaparica (BA) | `ItaparicaBaSetupSeeder` | `ItaparicaBaSmeApoioUsersSeeder` |
+| `formosa-do-rio-preto-ba` | Formosa do Rio Preto (BA) | `FormosaDoRioPretoBaSetupSeeder` | `FormosaDoRioPretoBaSmeApoioUsersSeeder` |
+| `saubara-ba` | Saubara (BA) | `SaubaraBaSetupSeeder` | `SaubaraBaSmeApoioUsersSeeder` |
+| `central-ba` | Central (BA) | `CentralBaSetupSeeder` | `CentralBaSmeApoioUsersSeeder` |
+| `tanquinho-ba` | Tanquinho (BA) | `TanquinhoBaSetupSeeder` | `TanquinhoBaSmeApoioUsersSeeder` |
+| `jaguaripe-ba` | Jaguaripe (BA) | `JaguaripeBaSetupSeeder` | `JaguaripeBaSmeApoioUsersSeeder` |
+| `amelia-rodrigues-ba` | Amélia Rodrigues (BA) | `AmeliaRodriguesBaSetupSeeder` | — |
+| `milagres-ba` | Milagres (BA) | `MilagresBaSetupSeeder` | — |
+| `muniz-ferreira-ba` | Muniz Ferreira (BA) | `MunizFerreiraBaSetupSeeder` | `MunizFerreiraBaSmeApoioUsersSeeder` |
+
+Slug inválido: o comando lista todos os slugs de `IeducarSetupProfiles::slugs()` e retorna código **1**.
+
+---
+
+## Slugs de Educação Infantil (`--infantil`)
+
+Usados em `ieducar:setup` e `ieducar:infantil-padrao`. Constantes: `EducacaoInfantilSetupPadrao`.
+
+| Slug | Descrição |
+|------|-----------|
+| `grupos-5-creche-pre` | **Padrão** — Grupos I–III (creche) + Grupos 4–5 (pré); 800 h / 200 dias; sequência e turmas |
+| `bncc-4-etapas` | Berçário I/II, Maternal, Pré-Escolar (arranjo do `ConfiguracaoEscolarSeeder`) |
+
+Se `--infantil` for omitido, usa-se (nesta ordem):
+
+1. Valor da opção na CLI
+2. Variável `IEDUCAR_SETUP_INFANTIL_PADRAO` no `.env`
+3. Padrão interno: `grupos-5-creche-pre`
+
+Slug inválido: mensagem de erro + lista `grupos-5-creche-pre`, `bncc-4-etapas`.
+
+### Mapeamento de migração de séries/turmas
+
+Ao migrar turmas (`ieducar:infantil-padrao` ou desativação no setup), nomes antigos são reconhecidos, inclusive nomenclatura Educacenso comum:
+
+| Nome legado / BNCC | → 5 grupos (`grupos-5-creche-pre`) |
+|--------------------|-------------------------------------|
+| Berçário I | Grupo I |
+| Berçário II | Grupo II |
+| Maternal | Grupo III |
+| Pré-Escolar / Pré-escola | Grupo 4 |
+| Creche (0 a 3 anos) | Grupo I |
+| Pré-escola (4 e 5 anos) | Grupo 4 |
+
+| 5 grupos | → BNCC (`bncc-4-etapas`) |
+|----------|-------------------------|
+| Grupo I | Berçário I |
+| Grupo II | Berçário II |
+| Grupo III | Maternal |
+| Grupo 4 / Grupo 5 | Pré-Escolar |
+
+**Aviso no setup:** se uma série do padrão antigo ainda tiver **turmas ativas**, ela não é desativada até as enturmações serem migradas. Use `ieducar:infantil-padrao` antes de repetir o setup.
+
+---
+
+## Variáveis de ambiente (`.env`)
+
+| Variável | Comandos afetados | Uso |
+|----------|-------------------|-----|
+| `IEDUCAR_SETUP_INFANTIL_PADRAO` | `ieducar:setup`, `ieducar:infantil-padrao` | Padrão infantil quando `--infantil` não é passado |
+| `IEDUCAR_SETUP_INSTITUICAO_ID` | Setup/migração infantil | Força `cod_instituicao` (senão usa todas as instituições da base) |
+| `IEDUCAR_SAUBARA_ANO_LETIVO_TRIMESTRES` | `SaubaraBaSetupSeeder` | Ano dos trimestres S/A/T/I (ex.: `2026`) |
+
+---
+
+## `ieducar:setup`
+
+Configura o i-Educar por **perfil municipal**.
+
+### Pipeline
+
+1. **`SeederMaster`** (projeto hospedeiro), salvo `--skip-master`.
+2. **`GerarSequenciaEnturmacaoCursosSeeder`** — sequência infantil/fundamental (ano vigente, referência ano−1).
+3. **Seeders municipais** do slug, na ordem de `extra_seeders`.
+4. Relatório final (contagens) + log no canal `daily`.
+
+Perfis com `MunicipalSetupSupport` aplicam Educação Infantil conforme `--infantil` / `.env`.
+
+### Assinatura
+
+```text
+php artisan ieducar:setup {cidade-uf=default-br}
+    {--skip-master}
+    {--infantil=}
+    {--force-production}
+```
+
+### Argumentos
+
+| Nome | Padrão | Descrição |
+|------|--------|-----------|
+| `cidade-uf` | `default-br` | Slug do perfil (tabela acima) |
+
+### Opções
+
+| Opção | Efeito |
+|-------|--------|
+| `--skip-master` | Não roda `SeederMaster` nem sequência pós-master; só seeders municipais |
+| `--infantil=` | `grupos-5-creche-pre` ou `bncc-4-etapas` |
+| `--force-production` | Permite execução com `APP_ENV=production` |
+
+### Códigos de saída
+
+| Código | Situação |
+|--------|----------|
+| `0` | Sucesso (ou nada a executar com `--skip-master` sem extras) |
+| `1` | Perfil desconhecido, erro no seed ou padrão infantil inválido |
+
+### Exemplos
+
+```bash
+# Nacional apenas
+php artisan ieducar:setup
+php artisan ieducar:setup default-br
+
+# Município com infantil explícita
+php artisan ieducar:setup saubara-ba --infantil=grupos-5-creche-pre
+
+# Só rotinas municipais (base já seedada)
+php artisan ieducar:setup central-ba --skip-master
+
+# Produção
+php artisan ieducar:setup saubara-ba --force-production
+```
+
+### Fluxo recomendado — rede já em uso (ex.: Saubara)
+
+Quando existem séries antigas («Creche (0 a 3 anos)», «Pré-escola (4 e 5 anos)») com turmas ativas:
+
+```bash
+# 1) Migrar turmas do ano antes de desativar séries antigas
+php artisan ieducar:infantil-padrao --infantil=grupos-5-creche-pre --ano=2026 --dry-run
+php artisan ieducar:infantil-padrao --infantil=grupos-5-creche-pre --ano=2026 --force-production
+
+# 2) Setup municipal completo
+php artisan ieducar:setup saubara-ba --force-production
+```
+
+---
+
+## `ieducar:infantil-padrao`
+
+Troca o padrão de Educação Infantil **sem** refazer todo o `ieducar:setup`.
+
+### Assinatura
+
+```text
+php artisan ieducar:infantil-padrao
+    {--infantil=grupos-5-creche-pre}
+    {--ano=}
+    {--dry-run}
+    {--apenas-turmas}
+    {--force-production}
+```
+
+### Opções
+
+| Opção | Padrão | Descrição |
+|-------|--------|-----------|
+| `--infantil` | `grupos-5-creche-pre` | Padrão alvo |
+| `--ano` | Ano corrente | Ano letivo das turmas a migrar |
+| `--dry-run` | — | Simula; não grava séries/vínculos (lista alterações) |
+| `--apenas-turmas` | — | Só migra turmas; não reconfigura séries/vínculos antes |
+| `--force-production` | — | Libera em produção |
+
+### Comportamento
+
+1. Reconfigura curso, séries, sequência e vínculos escola/série/disciplina (exceto `--apenas-turmas` / `--dry-run`). **Não** desativa séries legadas nesta etapa.
+2. Migra turmas **ativas** de Educação Infantil **somente no `--ano`** informado (anos fechados/anteriores não são alterados).
+3. Conflito: se já existir turma vazia na série destino, ela é desativada e a turma de origem é migrada; origem vazia é desativada; se ambas tiverem matrículas, aviso.
+4. Desativa séries do padrão antigo verificando turmas ativas **apenas no `--ano`** (turmas de anos encerrados não impedem desativação da série).
+5. Gera turmas faltantes **só de Educação Infantil** (não roda `GerarTurmasSeeder` global — evita erro de FK em outros cursos) e atualiza sequência.
+
+### Exemplos
+
+```bash
+php artisan ieducar:infantil-padrao --dry-run --ano=2026
+php artisan ieducar:infantil-padrao --infantil=bncc-4-etapas --ano=2026
+php artisan ieducar:infantil-padrao --apenas-turmas --ano=2026
+php artisan ieducar:infantil-padrao --force-production --ano=2026
+```
+
+---
+
+## `ieducar:acessos`
+
+Cria/atualiza **tipos de usuário municipais** e contas SME Apoio **sem** `SeederMaster` nem demais rotinas de setup.
+
+### Assinatura
+
+```text
+php artisan ieducar:acessos {cidade-uf}
+    {--with-perfis}
+    {--force-production}
+```
+
+### Argumentos
+
+| Nome | Descrição |
+|------|-----------|
+| `cidade-uf` | Slug obrigatório |
+
+### Opções
+
+| Opção | Descrição |
+|-------|-----------|
+| `--with-perfis` | **Legado** — mantido por compatibilidade; `PerfisUsuariosMunicipioSeeder` **sempre** roda antes dos seeders de contas |
+| `--force-production` | Libera em produção |
+
+### Comportamento
+
+1. `PerfisUsuariosMunicipioSeeder` (app).
+2. Seeder de usuários do slug (tabela acima), se existir.
+3. Perfis sem seeder de contas: apenas tipos de usuário; aviso e saída **0**.
+
+### Exemplos
+
+```bash
+php artisan ieducar:acessos saubara-ba
+php artisan ieducar:acessos muniz-ferreira-ba --force-production
+```
+
+---
+
+## `ieducar:sequencia-enturmacao`
+
+Executa apenas `GerarSequenciaEnturmacaoCursosSeeder` (útil após turmas do ano anterior existirem).
+
+### Assinatura
+
+```text
+php artisan ieducar:sequencia-enturmacao {--ano=} {--force-production}
+```
+
+| Opção | Descrição |
+|-------|-----------|
+| `--ano` | Ano vigente (padrão: corrente); referência = ano − 1 |
+| `--force-production` | Libera em produção |
+
+```bash
+php artisan ieducar:sequencia-enturmacao
+php artisan ieducar:sequencia-enturmacao --ano=2026 --force-production
+```
+
+---
+
+## `ieducar:matriculas`
+
+Gera **dados fictícios** para homologação: alunos, enturmações, notas e faltas.
+
+### Assinatura
+
+```text
+php artisan ieducar:matriculas {--por-turma=10} {--force}
+```
+
+| Opção | Padrão | Descrição |
+|-------|--------|-----------|
+| `--por-turma` | `10` | Máximo de novas matrículas por turma (**1–50**) |
+| `--force` | desligado | Processa mesmo se já houver matrículas ativas na escola/ano |
+
+### Escopo
+
+Por padrão: anos letivos **em andamento** (`andamento` + `ativo`) **sem** matrícula ativa na escola/ano.
+
+### Códigos de saída
+
+| Código | Situação |
+|--------|----------|
+| `0` | Concluído ou nada a processar |
+| `1` | `--por-turma` fora de 1–50 |
+
+```bash
+php artisan ieducar:matriculas --por-turma=5
+php artisan ieducar:matriculas --por-turma=15 --force
+```
+
+> **Não** use em base de produção com dados oficiais.
+
+---
+
+## Solução de problemas
+
+### `column "ref_usuario_cad" of relation "escola_serie_disciplina" does not exist`
+
+**Causa:** versão antiga do pacote gravava `ref_usuario_cad` / `data_cadastro` em `pmieducar.escola_serie_disciplina`; essas colunas **não existem** no schema atual.
+
+**Correção:** atualize para **1.2.0+** do pacote (`EscolaSerieDisciplinaVinculo`, alinhado ao `ConfiguracaoEscolarSeeder` do core) e rode novamente o setup ou `ieducar:infantil-padrao`.
+
+### «Série … mantida ativa: N turma(s) ativa(s). Migre enturmações antes de desativar.»
+
+**Causa:** série do padrão anterior ainda vinculada a turmas ativas.
+
+**Correção:** `ieducar:infantil-padrao --ano=<ano>` (com `--dry-run` antes, se preferir), depois `ieducar:setup`.
+
+### `Class "Portabilis_Model_Report_TipoBoletim" not found`
+
+Atualize o pacote (**1.1.6+**), `composer dump-autoload -o` e `php artisan optimize:clear`. O pacote registra shim em `src/Legacy/compat/`.
+
+---
+
+## Matriz rápida: qual comando usar?
+
+| Objetivo | Comando |
+|---------|---------|
+| Primeira implantação / reconfiguração completa | `ieducar:setup <slug>` |
+| Só usuários SME / perfis | `ieducar:acessos <slug>` |
+| Trocar 5 grupos ↔ BNCC com turmas em uso | `ieducar:infantil-padrao` |
+| Só sequência de enturmação | `ieducar:sequencia-enturmacao` |
+| Popular ambiente de teste | `ieducar:matriculas` |
+
+---
+
+## Registro no Laravel
+
+Provider: `iEducar\Packages\BuritiSetup\BuritiSetupServiceProvider`  
+Classes: `src/Console/Commands/Ieducar*.php`

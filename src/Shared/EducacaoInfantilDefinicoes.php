@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace iEducar\Packages\BuritiSetup\Shared;
 
+use App\Models\LegacyGrade;
 use Database\Seeders\ConfiguracaoEscolarSeeder;
 use iEducar\Modules\Educacenso\Model\FormacaoContinuada;
 
@@ -42,13 +43,29 @@ final class EducacaoInfantilDefinicoes
     }
 
     /**
+     * Séries com nomenclatura Educacenso ou legada (comum em bases já implantadas).
+     *
+     * @var list<string>
+     */
+    public const SERIES_NOMES_ALTERNATIVOS_BNCC = [
+        'Berçário I',
+        'Berçário II',
+        'Maternal',
+        'Pré-Escolar',
+        'Pré-escola',
+        'Pre-Escolar',
+        'Creche (0 a 3 anos)',
+        'Pré-escola (4 e 5 anos)',
+    ];
+
+    /**
      * Mapeamento de nomes de série (padrão de origem → padrão destino) para migrar turmas do ano vigente.
      *
      * @return array<string, string> nm_serie_origem => nm_serie_destino
      */
     public static function mapeamentoNomesSeriesMigracao(string $padraoDestino): array
     {
-        return match (EducacaoInfantilSetupPadrao::resolve($padraoDestino)) {
+        $base = match (EducacaoInfantilSetupPadrao::resolve($padraoDestino)) {
             EducacaoInfantilSetupPadrao::BNCC_4_ETAPAS => [
                 'Grupo I' => 'Berçário I',
                 'Grupo II' => 'Berçário II',
@@ -63,8 +80,42 @@ final class EducacaoInfantilDefinicoes
                 'Pré-Escolar' => 'Grupo 4',
                 'Pré-escola' => 'Grupo 4',
                 'Pre-Escolar' => 'Grupo 4',
+                'Creche (0 a 3 anos)' => 'Grupo I',
+                'Pré-escola (4 e 5 anos)' => 'Grupo 4',
             ],
         };
+
+        return $base;
+    }
+
+    /**
+     * Resolve o nome da série destino para migração (mapeamento explícito + etapa no nome legado).
+     */
+    public static function nomeSerieDestinoMigracao(string $nomeSerieOrigem, LegacyGrade $serieOrigem, string $padraoDestino): ?string
+    {
+        $mapa = self::mapeamentoNomesSeriesMigracao($padraoDestino);
+
+        if (isset($mapa[$nomeSerieOrigem])) {
+            return $mapa[$nomeSerieOrigem];
+        }
+
+        if (EducacaoInfantilSetupPadrao::resolve($padraoDestino) !== EducacaoInfantilSetupPadrao::GRUPOS_5_CRECHE_PRE) {
+            return null;
+        }
+
+        if ($nomeSerieOrigem === 'Pré-escola (4 e 5 anos)') {
+            return (int) $serieOrigem->etapa_curso >= 5 ? 'Grupo 5' : 'Grupo 4';
+        }
+
+        if ($nomeSerieOrigem === 'Creche (0 a 3 anos)') {
+            return match ((int) $serieOrigem->etapa_curso) {
+                2 => 'Grupo II',
+                3 => 'Grupo III',
+                default => 'Grupo I',
+            };
+        }
+
+        return null;
     }
 
     /**
@@ -81,10 +132,13 @@ final class EducacaoInfantilDefinicoes
                 array_column(self::seriesGruposCinco(), 'nm_serie'),
                 $nomesAtivos
             )),
-            default => array_values(array_diff(
-                array_column(self::seriesBnccQuatroEtapas(), 'nm_serie'),
-                $nomesAtivos
-            )),
+            default => array_values(array_unique(array_merge(
+                array_diff(
+                    array_column(self::seriesBnccQuatroEtapas(), 'nm_serie'),
+                    $nomesAtivos
+                ),
+                array_diff(self::SERIES_NOMES_ALTERNATIVOS_BNCC, $nomesAtivos)
+            ))),
         };
     }
 

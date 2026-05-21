@@ -79,7 +79,8 @@ class IeducarInfantilPadrao extends Command
             ['Métrica', 'Quantidade'],
             [
                 ['Turmas migradas para nova série', (string) $resultado->migradas],
-                ['Turmas desativadas (conflito sem matrícula)', (string) $resultado->desativadas],
+                ['Turmas desativadas (origem vazia)', (string) $resultado->desativadas],
+                ['Turmas vazias na destino removidas (conflito)', (string) $resultado->conflitosResolvidos],
                 ['Turmas com conflito (não alteradas)', (string) $resultado->conflitos],
                 ['Turmas já na série destino', (string) $resultado->ignoradas],
             ]

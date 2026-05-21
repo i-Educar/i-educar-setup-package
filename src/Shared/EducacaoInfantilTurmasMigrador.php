@@ -106,12 +106,30 @@ final class EducacaoInfantilTurmasMigrador
         array $mapeamentoNomes,
     ): array {
         $mapa = [];
+        $nomesDestinoAtivos = array_column(EducacaoInfantilDefinicoes::series($this->padraoDestino), 'nm_serie');
 
-        foreach ($mapeamentoNomes as $nomeOrigem => $nomeDestino) {
-            $origem = $seriesPorNome->get($nomeOrigem);
+        foreach ($seriesPorNome as $nomeOrigem => $origem) {
+            if (!$origem instanceof LegacyGrade) {
+                continue;
+            }
+
+            if (in_array($nomeOrigem, $nomesDestinoAtivos, true)) {
+                continue;
+            }
+
+            $nomeDestino = EducacaoInfantilDefinicoes::nomeSerieDestinoMigracao(
+                (string) $nomeOrigem,
+                $origem,
+                $this->padraoDestino
+            ) ?? $mapeamentoNomes[$nomeOrigem] ?? null;
+
+            if ($nomeDestino === null) {
+                continue;
+            }
+
             $destino = $seriesPorNome->get($nomeDestino);
 
-            if ($origem === null || $destino === null) {
+            if ($destino === null) {
                 continue;
             }
 
@@ -158,19 +176,34 @@ final class EducacaoInfantilTurmasMigrador
             return;
         }
 
-        $conflito = LegacySchoolClass::query()
+        $turmaConflito = LegacySchoolClass::query()
             ->where('ref_ref_cod_escola', $codEscola)
             ->where('ref_cod_curso', $codCurso)
             ->where('ano', $ano)
             ->where('ref_ref_cod_serie', $codSerieDestino)
             ->where('ativo', 1)
             ->where('cod_turma', '!=', $codTurma)
-            ->exists();
+            ->first();
 
         $matriculasAtivas = $this->contarMatriculasAtivas($codTurma);
 
-        if ($conflito) {
-            if ($matriculasAtivas === 0) {
+        if ($turmaConflito instanceof LegacySchoolClass) {
+            $matriculasConflito = $this->contarMatriculasAtivas((int) $turmaConflito->cod_turma);
+
+            if ($matriculasAtivas > 0 && $matriculasConflito === 0) {
+                $this->registrar(
+                    $dryRun,
+                    'desativar-conflito',
+                    $turmaConflito,
+                    $serieDestino->nm_serie,
+                    $serieDestino->nm_serie,
+                    $resultado,
+                    fn () => LegacySchoolClass::query()
+                        ->where('cod_turma', $turmaConflito->cod_turma)
+                        ->update(['ativo' => 0])
+                );
+                $resultado->conflitosResolvidos++;
+            } elseif ($matriculasAtivas === 0) {
                 $this->registrar(
                     $dryRun,
                     'desativar',
@@ -183,19 +216,22 @@ final class EducacaoInfantilTurmasMigrador
                 $resultado->desativadas++;
 
                 return;
+            } else {
+                $this->artisan?->warn(sprintf(
+                    'Turma cod_turma=%d («%s», escola %d, ano %d): conflito com turma %d («%s»); origem %d matrícula(s), destino %d; não alterada.',
+                    $codTurma,
+                    $turma->nm_turma,
+                    $codEscola,
+                    $ano,
+                    $turmaConflito->cod_turma,
+                    $turmaConflito->nm_turma,
+                    $matriculasAtivas,
+                    $matriculasConflito
+                ));
+                $resultado->conflitos++;
+
+                return;
             }
-
-            $this->artisan?->warn(sprintf(
-                'Turma cod_turma=%d («%s», escola %d): conflito com turma já em «%s» e %d matrícula(s) ativa(s); não alterada.',
-                $codTurma,
-                $turma->nm_turma,
-                $codEscola,
-                $serieDestino->nm_serie,
-                $matriculasAtivas
-            ));
-            $resultado->conflitos++;
-
-            return;
         }
 
         $nmTurma = $serieDestino->nm_serie.' - '.$ano;

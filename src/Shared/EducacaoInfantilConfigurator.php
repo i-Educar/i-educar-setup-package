@@ -12,14 +12,15 @@ use App\Models\LegacyEvaluationRuleGradeYear;
 use App\Models\LegacyGrade;
 use App\Models\LegacyKnowledgeArea;
 use App\Models\LegacySchool;
+use App\Models\LegacyPeriod;
 use App\Models\LegacySchoolClass;
+use App\Models\LegacySchoolClassType;
 use App\Models\LegacySchoolCourse;
 use App\Models\LegacySchoolGrade;
-use App\Models\LegacySchoolGradeDiscipline;
 use App\Models\LegacySequenceGrade;
 use Database\Seeders\AreaConhecimentoBnccSeeder;
-use Database\Seeders\GerarTurmasSeeder;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Aplica o padrão de Educação Infantil escolhido em {@see IeducarSetupContext}:
@@ -36,6 +37,8 @@ final class EducacaoInfantilConfigurator
         private readonly ?Command $artisan = null,
         private readonly ?int $anoCalendario = null,
         private readonly bool $gerarTurmasAoFinal = true,
+        private readonly bool $desativarSeriesAoAplicar = true,
+        private readonly bool $anoLetivoUnico = false,
     ) {
         $this->padrao = EducacaoInfantilSetupPadrao::resolve($padrao ?? IeducarSetupContext::educacaoInfantilPadrao());
     }
@@ -73,7 +76,9 @@ final class EducacaoInfantilConfigurator
             }
 
             $series = $this->garantirSeriesInfantil($curso, $seriesDef);
-            $this->desativarSeriesDoOutroPadrao($curso, $series);
+            if ($this->desativarSeriesAoAplicar) {
+                $this->desativarSeriesDoOutroPadrao($curso, $series, $this->anoFiltroDesativacaoSeries());
+            }
             $this->garantirSequenciaEnturmacao($series);
 
             $regra = LegacyEvaluationRule::query()
@@ -115,11 +120,110 @@ final class EducacaoInfantilConfigurator
     }
 
     /**
+     * Desativa séries do padrão anterior sem turmas ativas no ano informado (anos fechados não impedem).
+     *
+     * @param  array<int>  $instituicaoIds
+     */
+    public function desativarSeriesLegadas(array $instituicaoIds, int $anoTurmas): void
+    {
+        $seriesDef = EducacaoInfantilDefinicoes::series($this->padrao);
+
+        foreach ($instituicaoIds as $instituicaoId) {
+            $curso = LegacyCourse::query()
+                ->where('ref_cod_instituicao', $instituicaoId)
+                ->where('nm_curso', EducacaoInfantilDefinicoes::CURSO_NOME)
+                ->where('ativo', 1)
+                ->first();
+
+            if ($curso === null) {
+                continue;
+            }
+
+            $series = LegacyGrade::query()
+                ->where('ref_cod_curso', $curso->cod_curso)
+                ->whereIn('nm_serie', array_column($seriesDef, 'nm_serie'))
+                ->where('ativo', 1)
+                ->get()
+                ->all();
+
+            $this->desativarSeriesDoOutroPadrao($curso, $series, $anoTurmas);
+        }
+    }
+
+    /**
+     * Gera turmas apenas de Educação Infantil (séries do padrão ativo), com vínculo escola/série garantido.
+     *
+     * @param  array<int>  $instituicaoIds
      * @param  array<int>  $anos
      */
-    public function gerarTurmasNosAnos(array $anos): void
+    public function gerarTurmasInfantilNosAnos(array $instituicaoIds, array $anos): void
     {
-        $this->gerarTurmas($anos);
+        if ($anos === []) {
+            return;
+        }
+
+        $nomesSeriesAtivas = array_column(EducacaoInfantilDefinicoes::series($this->padrao), 'nm_serie');
+        $disciplinasInfantil = AreaConhecimentoBnccSeeder::getDisciplinasPorCurso()[EducacaoInfantilDefinicoes::CURSO_NOME] ?? [];
+
+        foreach ($instituicaoIds as $instituicaoId) {
+            $curso = LegacyCourse::query()
+                ->where('ref_cod_instituicao', $instituicaoId)
+                ->where('nm_curso', EducacaoInfantilDefinicoes::CURSO_NOME)
+                ->where('ativo', 1)
+                ->first();
+
+            if ($curso === null) {
+                continue;
+            }
+
+            $series = LegacyGrade::query()
+                ->where('ref_cod_curso', $curso->cod_curso)
+                ->where('ativo', 1)
+                ->whereIn('nm_serie', $nomesSeriesAtivas)
+                ->orderBy('etapa_curso')
+                ->get();
+
+            $escolas = LegacySchool::query()
+                ->where('ref_cod_instituicao', $instituicaoId)
+                ->where('ativo', 1)
+                ->get();
+
+            foreach ($escolas as $escola) {
+                $turmaTipo = LegacySchoolClassType::query()
+                    ->where('ativo', 1)
+                    ->where(function ($q) use ($instituicaoId) {
+                        $q->where('ref_cod_instituicao', $instituicaoId)->orWhereNull('ref_cod_instituicao');
+                    })
+                    ->orderByRaw('CASE WHEN ref_cod_instituicao = ? THEN 0 WHEN ref_cod_instituicao IS NULL THEN 1 ELSE 2 END', [$instituicaoId])
+                    ->first();
+
+                $turmaTurno = LegacyPeriod::query()->where('ativo', 1)->orderBy('id')->first();
+
+                if ($turmaTipo === null || $turmaTurno === null) {
+                    continue;
+                }
+
+                $this->vincularCursoEscola($escola, $curso, $anos);
+
+                foreach ($series as $grade) {
+                    $this->vincularSerieEscola($escola, $grade, $anos);
+                    $this->vincularDisciplinasSerie($escola, $grade, $disciplinasInfantil, $instituicaoId, $anos);
+
+                    foreach ($anos as $ano) {
+                        $this->criarTurmaInfantilSeNecessario(
+                            $escola,
+                            $curso,
+                            $grade,
+                            $ano,
+                            $turmaTipo,
+                            $turmaTurno
+                        );
+                    }
+                }
+            }
+        }
+
+        $this->artisan?->info('Turmas de Educação Infantil geradas/atualizadas nos anos: '.implode(', ', $anos));
     }
 
     /**
@@ -128,9 +232,19 @@ final class EducacaoInfantilConfigurator
     private function anosLetivosAlvo(): array
     {
         $anoCalendario = $this->anoCalendario ?? (int) date('Y');
+
+        if ($this->anoLetivoUnico) {
+            return [$anoCalendario];
+        }
+
         $anoCorrente = (int) date('Y');
 
         return array_values(array_unique([$anoCalendario - 1, $anoCalendario, $anoCorrente]));
+    }
+
+    private function anoFiltroDesativacaoSeries(): ?int
+    {
+        return $this->anoLetivoUnico ? ($this->anoCalendario ?? (int) date('Y')) : null;
     }
 
     /**
@@ -208,7 +322,7 @@ final class EducacaoInfantilConfigurator
     /**
      * @param  list<LegacyGrade>  $seriesAtivas
      */
-    private function desativarSeriesDoOutroPadrao(LegacyCourse $curso, array $seriesAtivas): void
+    private function desativarSeriesDoOutroPadrao(LegacyCourse $curso, array $seriesAtivas, ?int $anoTurmas = null): void
     {
         $nomesAtivos = array_map(fn (LegacyGrade $g) => $g->nm_serie, $seriesAtivas);
         $nomesOutroPadrao = EducacaoInfantilDefinicoes::seriesOutroPadraoParaDesativar($this->padrao);
@@ -229,22 +343,77 @@ final class EducacaoInfantilConfigurator
                 continue;
             }
 
-            $turmasAtivas = LegacySchoolClass::query()
+            $queryTurmas = LegacySchoolClass::query()
                 ->where('ref_ref_cod_serie', $grade->cod_serie)
-                ->where('ativo', 1)
-                ->count();
+                ->where('ref_cod_curso', $curso->cod_curso)
+                ->where('ativo', 1);
+
+            if ($anoTurmas !== null) {
+                $queryTurmas->where('ano', $anoTurmas);
+            }
+
+            $turmasAtivas = $queryTurmas->count();
 
             if ($turmasAtivas > 0) {
+                $anoMsg = $anoTurmas !== null ? " no ano {$anoTurmas}" : '';
                 $this->artisan?->warn(
-                    "Série «{$nome}» (cod_serie={$grade->cod_serie}) mantida ativa: {$turmasAtivas} turma(s). Migre enturmações antes de desativar."
+                    "Série «{$nome}» (cod_serie={$grade->cod_serie}) mantida ativa: {$turmasAtivas} turma(s) ativa(s){$anoMsg}. Migre enturmações antes de desativar."
                 );
 
                 continue;
             }
 
             $grade->update(['ativo' => 0]);
-            $this->artisan?->line("Série «{$nome}» desativada (padrão alternativo, sem turmas ativas).");
+            $this->artisan?->line("Série «{$nome}» desativada (padrão alternativo, sem turmas ativas".($anoTurmas !== null ? " em {$anoTurmas}" : '').').');
         }
+    }
+
+    private function criarTurmaInfantilSeNecessario(
+        LegacySchool $school,
+        LegacyCourse $curso,
+        LegacyGrade $grade,
+        int $ano,
+        LegacySchoolClassType $turmaTipo,
+        LegacyPeriod $turmaTurno
+    ): void {
+        $vinculoEscolaSerie = DB::table('pmieducar.escola_serie')
+            ->where('ref_cod_escola', $school->cod_escola)
+            ->where('ref_cod_serie', $grade->cod_serie)
+            ->where('ativo', 1)
+            ->exists();
+
+        if (!$vinculoEscolaSerie) {
+            $this->artisan?->warn(
+                "Escola {$school->cod_escola}: sem vínculo escola/série para «{$grade->nm_serie}»; turma {$ano} não criada."
+            );
+
+            return;
+        }
+
+        $nmTurma = $grade->nm_serie.' - '.$ano;
+        $sglTurma = mb_substr($grade->nm_serie, 0, 3).$ano;
+
+        LegacySchoolClass::firstOrCreate(
+            [
+                'ref_ref_cod_escola' => $school->cod_escola,
+                'ref_ref_cod_serie' => $grade->cod_serie,
+                'ref_cod_curso' => $curso->cod_curso,
+                'ano' => $ano,
+            ],
+            [
+                'ref_usuario_cad' => self::USUARIO_CAD,
+                'nm_turma' => $nmTurma,
+                'sgl_turma' => $sglTurma,
+                'max_aluno' => 40,
+                'ref_cod_turma_tipo' => $turmaTipo->cod_turma_tipo,
+                'turma_turno_id' => $turmaTurno->id,
+                'ref_cod_instituicao' => (int) $school->ref_cod_instituicao,
+                'multiseriada' => false,
+                'visivel' => true,
+                'ativo' => 1,
+                'dias_semana' => [2, 3, 4, 5, 6],
+            ]
+        );
     }
 
     /**
@@ -368,21 +537,11 @@ final class EducacaoInfantilConfigurator
                 ]
             );
 
-            LegacySchoolGradeDiscipline::updateOrCreate(
-                [
-                    'ref_ref_cod_escola' => $school->cod_escola,
-                    'ref_ref_cod_serie' => $grade->cod_serie,
-                    'ref_cod_disciplina' => $disciplina->id,
-                ],
-                [
-                    'ref_usuario_cad' => self::USUARIO_CAD,
-                    'data_cadastro' => now(),
-                    'ativo' => 1,
-                    'carga_horaria' => 40,
-                    'etapas_especificas' => 0,
-                    'etapas_utilizadas' => '',
-                    'anos_letivos' => $anosPg,
-                ]
+            EscolaSerieDisciplinaVinculo::sincronizar(
+                (int) $school->cod_escola,
+                (int) $grade->cod_serie,
+                (int) $disciplina->id,
+                $anosPg
             );
         }
     }
@@ -390,16 +549,8 @@ final class EducacaoInfantilConfigurator
     /** @param array<int> $anos */
     private function gerarTurmas(array $anos): void
     {
-        if (!class_exists(GerarTurmasSeeder::class)) {
-            $this->artisan?->warn('GerarTurmasSeeder não encontrado; turmas não geradas automaticamente.');
-
-            return;
-        }
-
-        $seeder = new GerarTurmasSeeder;
-        $seeder->setCommand($this->artisan);
-        $seeder->run(['anos' => $anos]);
-        $this->artisan?->info('Turmas geradas/atualizadas (GerarTurmasSeeder) nos anos: '.implode(', ', $anos));
+        $instituicaoIds = EducacaoInfantilInstituicaoResolver::ids();
+        $this->gerarTurmasInfantilNosAnos($instituicaoIds, $anos);
     }
 
     /** @param array<int> $anos */

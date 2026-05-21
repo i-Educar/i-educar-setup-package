@@ -97,7 +97,8 @@ php artisan optimize:clear
 | Documento | Conteúdo |
 |-----------|----------|
 | [`INSTALL.md`](INSTALL.md) | Requisitos, instalação e verificação |
-| [`docs/COMANDOS.md`](docs/COMANDOS.md) | Referência dos comandos Artisan |
+| [`docs/COMANDOS-ARTISAN.md`](docs/COMANDOS-ARTISAN.md) | Referência completa dos comandos Artisan (slugs, opções, fluxos) |
+| [`docs/COMANDOS.md`](docs/COMANDOS.md) | Resumo dos comandos |
 | [`docs/PERFIS-MUNICIPAIS.md`](docs/PERFIS-MUNICIPAIS.md) | Slugs, seeders e novos perfis |
 | [`docs/INTEGRACAO.md`](docs/INTEGRACAO.md) | Dependências do app e extensão do pacote |
 
