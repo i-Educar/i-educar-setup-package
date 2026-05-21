@@ -22,12 +22,13 @@ php artisan ieducar:setup {cidade-uf=default-br} {--skip-master} {--infantil=} {
 
 ### Opção `--infantil`
 
-Define o padrão de **Educação Infantil** nos seeders municipais que usam o pipeline padrão (`MunicipalSetupSupport`). Se omitida, vale **`grupos-5-creche-pre`** (novo padrão).
+Define o padrão de **Educação Infantil** nos seeders municipais que usam o pipeline padrão (`MunicipalSetupSupport`). Se omitida, vale **`bercario-g1-g5`**.
 
 | Slug | Descrição |
 |------|-----------|
-| `grupos-5-creche-pre` | 5 grupos: I–III (creche) + 4–5 (pré-escola); 800 h e 200 dias letivos; sequência e turmas |
+| `bercario-g1-g5` | **Padrão** — Berçário + G 1–G 5 (números naturais, sem romanos); 800 h / 200 dias; sequência Berçário→G 5 |
 | `bncc-4-etapas` | Berçário I/II, Maternal, Pré-Escolar (arranho anterior do ConfiguracaoEscolarSeeder) |
+| `grupos-5-creche-pre` | Alias legado → mesmo que `bercario-g1-g5` |
 
 Alternativa no `.env`: `IEDUCAR_SETUP_INFANTIL_PADRAO=bncc-4-etapas`
 
@@ -44,7 +45,7 @@ php artisan ieducar:setup
 php artisan ieducar:setup default-br
 php artisan ieducar:setup saubara-ba
 php artisan ieducar:setup saubara-ba --infantil=bncc-4-etapas
-php artisan ieducar:setup central-ba --infantil=grupos-5-creche-pre
+php artisan ieducar:setup central-ba --infantil=bercario-g1-g5
 ```
 
 ---
@@ -58,14 +59,14 @@ Troca o padrão de **Educação Infantil** em ambiente já configurado e **migra
 ### Assinatura
 
 ```text
-php artisan ieducar:infantil-padrao {--infantil=grupos-5-creche-pre} {--ano=} {--dry-run} {--apenas-turmas} {--force-production}
+php artisan ieducar:infantil-padrao {--infantil=bercario-g1-g5} {--ano=} {--dry-run} {--apenas-turmas} {--force-production}
 ```
 
 ### Opções
 
 | Opção | Descrição |
 |-------|-----------|
-| `--infantil` | `grupos-5-creche-pre` (padrão se omitido) ou `bncc-4-etapas` |
+| `--infantil` | `bercario-g1-g5` (padrão se omitido) ou `bncc-4-etapas` |
 | `--ano` | Ano letivo das turmas a migrar (padrão: ano corrente) |
 | `--dry-run` | Simula migração de turmas (lista alterações; não grava séries) |
 | `--apenas-turmas` | Não reconfigura séries/vínculos; só migra turmas do ano |
@@ -80,19 +81,20 @@ php artisan ieducar:infantil-padrao {--infantil=grupos-5-creche-pre} {--ano=} {-
 
 ### Mapeamento de turmas (resumo)
 
-| De (BNCC) | Para (5 grupos) |
-|-----------|-----------------|
-| Berçário I → Grupo I | Berçário II → Grupo II | Maternal → Grupo III | Pré-Escolar → Grupo 4 |
+| De (BNCC) | Para (`bercario-g1-g5`) |
+|-----------|-------------------------|
+| Berçário I → Berçário | Berçário II → G1 | Maternal → G3 | Pré-Escolar → G5 |
 
-| De (5 grupos) | Para (BNCC) |
-|---------------|-------------|
-| Grupo I → Berçário I | … | Grupo 4 e 5 → Pré-Escolar |
+| De (`bercario-g1-g5` / grupos legados) | Para (BNCC) |
+|----------------------------------------|-------------|
+| Berçário → Berçário I | G1 → Berçário II | G2/G3 → Maternal | G4/G5 → Pré-Escolar |
+| Grupo I–III → Berçário I/II/Maternal | Grupo 4/5 → Pré-Escolar |
 
 ### Exemplos
 
 ```bash
 # Adotar 5 grupos e migrar turmas de 2026
-php artisan ieducar:infantil-padrao --infantil=grupos-5-creche-pre --ano=2026
+php artisan ieducar:infantil-padrao --infantil=bercario-g1-g5 --ano=2026
 
 # Voltar ao BNCC de 4 etapas
 php artisan ieducar:infantil-padrao --infantil=bncc-4-etapas

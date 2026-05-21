@@ -16,13 +16,13 @@ use Illuminate\Support\Facades\App;
 class IeducarInfantilPadrao extends Command
 {
     protected $signature = 'ieducar:infantil-padrao
-                            {--infantil=grupos-5-creche-pre : Padrão alvo: grupos-5-creche-pre (padrão) ou bncc-4-etapas}
+                            {--infantil=bercario-g1-g5 : Padrão alvo: bercario-g1-g5 (Berçário+G1–G5) ou bncc-4-etapas}
                             {--ano= : Ano letivo das turmas a migrar (padrão: ano corrente)}
                             {--dry-run : Lista o que seria feito sem gravar no banco}
                             {--apenas-turmas : Só migra turmas do ano (não reconfigura séries/vínculos antes)}
                             {--force-production : Permite execução em APP_ENV=production}';
 
-    protected $description = 'Altera o padrão de Educação Infantil (5 grupos ou BNCC 4 etapas) e migra turmas do ano vigente';
+    protected $description = 'Altera o padrão de Educação Infantil (Berçário+G1–G5 ou BNCC 4 etapas) e migra turmas do ano vigente';
 
     public function handle(): int
     {
@@ -38,7 +38,7 @@ class IeducarInfantilPadrao extends Command
             );
         } catch (\InvalidArgumentException $e) {
             $this->error($e->getMessage());
-            $this->line('Slugs: '.implode(', ', EducacaoInfantilSetupPadrao::slugs()));
+            $this->line('Slugs: '.implode(', ', EducacaoInfantilSetupPadrao::slugsAceitos()));
 
             return self::FAILURE;
         }

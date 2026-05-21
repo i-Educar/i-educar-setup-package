@@ -19,7 +19,7 @@ class IeducarSetup extends Command
     protected $signature = 'ieducar:setup
                             {cidade-uf=default-br : Slug cidade-UF (ex.: default-br, itamari-ba, formosa-do-rio-preto-ba, saubara-ba, central-ba, tanquinho-ba, jaguaripe-ba, amelia-rodrigues-ba, milagres-ba, muniz-ferreira-ba)}
                             {--skip-master : Não executa o SeederMaster (apenas os seeders municipais do perfil)}
-                            {--infantil= : Padrão Educação Infantil: grupos-5-creche-pre (padrão) ou bncc-4-etapas}
+                            {--infantil= : Padrão infantil: bercario-g1-g5 (padrão, 6 etapas) ou bncc-4-etapas; alias: grupos-5-creche-pre}
                             {--force-production : Permite execução em APP_ENV=production (use com extremo cuidado)}';
 
     protected $description = 'Configura o i-Educar por perfil cidade-UF: padrão nacional (default-br) + rotinas municipais opcionais';
@@ -51,7 +51,7 @@ class IeducarSetup extends Command
             );
         } catch (\InvalidArgumentException $e) {
             $this->error($e->getMessage());
-            $this->line('Slugs disponíveis: '.implode(', ', EducacaoInfantilSetupPadrao::slugs()));
+            $this->line('Slugs disponíveis: '.implode(', ', EducacaoInfantilSetupPadrao::slugsAceitos()));
 
             return self::FAILURE;
         }

@@ -59,36 +59,53 @@ Usados em `ieducar:setup` e `ieducar:infantil-padrao`. Constantes: `EducacaoInfa
 
 | Slug | Descrição |
 |------|-----------|
-| `grupos-5-creche-pre` | **Padrão** — Grupos I–III (creche) + Grupos 4–5 (pré); 800 h / 200 dias; sequência e turmas |
+| `bercario-g1-g5` | **Padrão** — 6 etapas com idade de referência (ver tabela abaixo); 800 h / 200 dias; sequência Berçário→G5 |
 | `bncc-4-etapas` | Berçário I/II, Maternal, Pré-Escolar (arranjo do `ConfiguracaoEscolarSeeder`) |
+| `grupos-5-creche-pre` | Alias legado → equivalente a `bercario-g1-g5` |
+
+### Séries do padrão `bercario-g1-g5` (sequência de enturmação)
+
+| Ordem | Série | Idade de referência | Educacenso |
+|-------|--------|---------------------|------------|
+| 1 | Berçário | 6 meses a 1 ano | Creche |
+| 2 | G 1 | 1 ano | Creche |
+| 3 | G 2 | 2 anos | Creche |
+| 4 | G 3 | 3 anos | Creche |
+| 5 | G 4 | 4 anos | Pré-escola |
+| 6 | G 5 | 5 anos (concluinte) | Pré-escola |
 
 Se `--infantil` for omitido, usa-se (nesta ordem):
 
 1. Valor da opção na CLI
 2. Variável `IEDUCAR_SETUP_INFANTIL_PADRAO` no `.env`
-3. Padrão interno: `grupos-5-creche-pre`
+3. Padrão interno: `bercario-g1-g5`
 
-Slug inválido: mensagem de erro + lista `grupos-5-creche-pre`, `bncc-4-etapas`.
+Slug inválido: mensagem de erro + lista em `EducacaoInfantilSetupPadrao::slugsAceitos()`.
 
 ### Mapeamento de migração de séries/turmas
 
 Ao migrar turmas (`ieducar:infantil-padrao` ou desativação no setup), nomes antigos são reconhecidos, inclusive nomenclatura Educacenso comum:
 
-| Nome legado / BNCC | → 5 grupos (`grupos-5-creche-pre`) |
-|--------------------|-------------------------------------|
-| Berçário I | Grupo I |
-| Berçário II | Grupo II |
-| Maternal | Grupo III |
-| Pré-Escolar / Pré-escola | Grupo 4 |
-| Creche (0 a 3 anos) | Grupo I |
-| Pré-escola (4 e 5 anos) | Grupo 4 |
+| Nome legado / BNCC | → `bercario-g1-g5` |
+|--------------------|-------------------|
+| Berçário I | Berçário |
+| Berçário II | G 1 |
+| Maternal | G 3 |
+| Pré-Escolar / Pré-escola | G 5 |
+| Grupo I / G I / G1 | Berçário / G 1 (conforme etapa) |
+| Grupo II / G II / G2 | G 1 |
+| Grupo III / G III / G3 | G 2 |
+| Grupo 4 / G4 | G 4 |
+| Grupo 5 / G5 | G 5 |
+| Creche (0 a 3 anos) | Berçário / G1 / G2 (por `etapa_curso`) |
+| Pré-escola (4 e 5 anos) | G4 ou G5 (por `etapa_curso`) |
 
-| 5 grupos | → BNCC (`bncc-4-etapas`) |
-|----------|-------------------------|
-| Grupo I | Berçário I |
-| Grupo II | Berçário II |
-| Grupo III | Maternal |
-| Grupo 4 / Grupo 5 | Pré-Escolar |
+| `bercario-g1-g5` | → BNCC (`bncc-4-etapas`) |
+|------------------|-------------------------|
+| Berçário | Berçário I |
+| G1 | Berçário II |
+| G2 / G3 | Maternal |
+| G4 / G5 | Pré-Escolar |
 
 **Aviso no setup:** se uma série do padrão antigo ainda tiver **turmas ativas**, ela não é desativada até as enturmações serem migradas. Use `ieducar:infantil-padrao` antes de repetir o setup.
 
@@ -155,7 +172,7 @@ php artisan ieducar:setup
 php artisan ieducar:setup default-br
 
 # Município com infantil explícita
-php artisan ieducar:setup saubara-ba --infantil=grupos-5-creche-pre
+php artisan ieducar:setup saubara-ba --infantil=bercario-g1-g5
 
 # Só rotinas municipais (base já seedada)
 php artisan ieducar:setup central-ba --skip-master
@@ -170,8 +187,8 @@ Quando existem séries antigas («Creche (0 a 3 anos)», «Pré-escola (4 e 5 an
 
 ```bash
 # 1) Migrar turmas do ano antes de desativar séries antigas
-php artisan ieducar:infantil-padrao --infantil=grupos-5-creche-pre --ano=2026 --dry-run
-php artisan ieducar:infantil-padrao --infantil=grupos-5-creche-pre --ano=2026 --force-production
+php artisan ieducar:infantil-padrao --infantil=bercario-g1-g5 --ano=2026 --dry-run
+php artisan ieducar:infantil-padrao --infantil=bercario-g1-g5 --ano=2026 --force-production
 
 # 2) Setup municipal completo
 php artisan ieducar:setup saubara-ba --force-production
@@ -187,7 +204,7 @@ Troca o padrão de Educação Infantil **sem** refazer todo o `ieducar:setup`.
 
 ```text
 php artisan ieducar:infantil-padrao
-    {--infantil=grupos-5-creche-pre}
+    {--infantil=bercario-g1-g5}
     {--ano=}
     {--dry-run}
     {--apenas-turmas}
@@ -198,7 +215,7 @@ php artisan ieducar:infantil-padrao
 
 | Opção | Padrão | Descrição |
 |-------|--------|-----------|
-| `--infantil` | `grupos-5-creche-pre` | Padrão alvo |
+| `--infantil` | `bercario-g1-g5` | Padrão alvo (`grupos-5-creche-pre` aceito como alias) |
 | `--ano` | Ano corrente | Ano letivo das turmas a migrar |
 | `--dry-run` | — | Simula; não grava séries/vínculos (lista alterações) |
 | `--apenas-turmas` | — | Só migra turmas; não reconfigura séries/vínculos antes |

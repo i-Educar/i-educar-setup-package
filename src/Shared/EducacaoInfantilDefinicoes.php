@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace iEducar\Packages\BuritiSetup\Shared;
 
 use App\Models\LegacyGrade;
-use Database\Seeders\ConfiguracaoEscolarSeeder;
-use iEducar\Modules\Educacenso\Model\FormacaoContinuada;
 
 /**
  * Definições de séries da Educação Infantil por slug de padrão.
@@ -25,6 +23,64 @@ final class EducacaoInfantilDefinicoes
     /** @see FormacaoContinuada::PRE_ESCOLA */
     public const ETAPA_EDUCACENSO_PRE_ESCOLA = 2;
 
+    /** Única série do padrão atual sem prefixo G + número. */
+    public const SERIE_BERCARIO = 'Berçário';
+
+    /** Quantidade de etapas G (G1 a G5). */
+    public const QTD_GRUPOS = 5;
+
+    /**
+     * Nomenclatura antiga (5 grupos, com algarismos romanos) — candidata a migração/desativação.
+     *
+     * @var list<string>
+     */
+    public const SERIES_NOMES_LEGADOS_GRUPOS = [
+        'Grupo I',
+        'Grupo II',
+        'Grupo III',
+        'Grupo 4',
+        'Grupo 5',
+    ];
+
+    /**
+     * Séries com nomenclatura Educacenso ou legada (comum em bases já implantadas).
+     *
+     * @var list<string>
+     */
+    /**
+     * Variantes já gravadas sem espaço (G1) ou com «Grupo» — migração para «G N».
+     *
+     * @var list<string>
+     */
+    public const SERIES_NOMES_VARIANTES_GRUPO = [
+        'G1',
+        'G2',
+        'G3',
+        'G4',
+        'G5',
+        'Grupo 1',
+        'Grupo 2',
+        'Grupo 3',
+        'Grupo 4',
+        'Grupo 5',
+        'G I',
+        'G II',
+        'G III',
+        'G IV',
+        'G V',
+    ];
+
+    public const SERIES_NOMES_ALTERNATIVOS_BNCC = [
+        'Berçário I',
+        'Berçário II',
+        'Maternal',
+        'Pré-Escolar',
+        'Pré-escola',
+        'Pre-Escolar',
+        'Creche (0 a 3 anos)',
+        'Pré-escola (4 e 5 anos)',
+    ];
+
     /**
      * @return list<array{
      *   nm_serie: string,
@@ -38,25 +94,66 @@ final class EducacaoInfantilDefinicoes
     {
         return match (EducacaoInfantilSetupPadrao::resolve($padrao)) {
             EducacaoInfantilSetupPadrao::BNCC_4_ETAPAS => self::seriesBnccQuatroEtapas(),
-            default => self::seriesGruposCinco(),
+            default => self::seriesBercarioG1G5(),
         };
     }
 
     /**
-     * Séries com nomenclatura Educacenso ou legada (comum em bases já implantadas).
-     *
-     * @var list<string>
+     * Nome canônico: «G» + número natural (1–5), ex.: «G 1». Sem algarismos romanos.
      */
-    public const SERIES_NOMES_ALTERNATIVOS_BNCC = [
-        'Berçário I',
-        'Berçário II',
-        'Maternal',
-        'Pré-Escolar',
-        'Pré-escola',
-        'Pre-Escolar',
-        'Creche (0 a 3 anos)',
-        'Pré-escola (4 e 5 anos)',
-    ];
+    public static function nomeSerieGrupo(int $numero): string
+    {
+        if ($numero < 1 || $numero > self::QTD_GRUPOS) {
+            throw new \InvalidArgumentException(
+                'Número de grupo inválido: '.$numero.'. Use 1 a '.self::QTD_GRUPOS.'.'
+            );
+        }
+
+        return 'G '.$numero;
+    }
+
+    /**
+     * Extrai o número do grupo a partir do nome da série (G 1, G1, Grupo 1, etc.).
+     */
+    public static function numeroGrupoDeNomeSerie(string $nomeSerie): ?int
+    {
+        $nome = trim($nomeSerie);
+
+        if (preg_match('/^G\s*(\d)$/u', $nome, $m)) {
+            return (int) $m[1];
+        }
+
+        if (preg_match('/^Grupo\s*(\d)$/u', $nome, $m)) {
+            return (int) $m[1];
+        }
+
+        return match ($nome) {
+            'Grupo I', 'G I' => 1,
+            'Grupo II', 'G II' => 2,
+            'Grupo III', 'G III' => 3,
+            'Grupo IV', 'G IV' => 4,
+            'Grupo 4' => 4,
+            'Grupo V', 'G V', 'Grupo 5' => 5,
+            default => null,
+        };
+    }
+
+    /**
+     * Sigla de turma: Berçário → Ber{ano}; G N → GN{ano} (sem espaço na sigla).
+     */
+    public static function siglaTurma(string $nomeSerie, int $ano): string
+    {
+        if ($nomeSerie === self::SERIE_BERCARIO) {
+            return 'Ber'.$ano;
+        }
+
+        $numero = self::numeroGrupoDeNomeSerie($nomeSerie);
+        if ($numero !== null) {
+            return 'G'.$numero.$ano;
+        }
+
+        return mb_substr($nomeSerie, 0, 3).$ano;
+    }
 
     /**
      * Mapeamento de nomes de série (padrão de origem → padrão destino) para migrar turmas do ano vigente.
@@ -65,27 +162,77 @@ final class EducacaoInfantilDefinicoes
      */
     public static function mapeamentoNomesSeriesMigracao(string $padraoDestino): array
     {
-        $base = match (EducacaoInfantilSetupPadrao::resolve($padraoDestino)) {
-            EducacaoInfantilSetupPadrao::BNCC_4_ETAPAS => [
+        return match (EducacaoInfantilSetupPadrao::resolve($padraoDestino)) {
+            EducacaoInfantilSetupPadrao::BNCC_4_ETAPAS => array_merge([
+                'Berçário' => 'Berçário I',
+                self::nomeSerieGrupo(1) => 'Berçário II',
+                self::nomeSerieGrupo(2) => 'Maternal',
+                self::nomeSerieGrupo(3) => 'Maternal',
+                self::nomeSerieGrupo(4) => 'Pré-Escolar',
+                self::nomeSerieGrupo(5) => 'Pré-Escolar',
                 'Grupo I' => 'Berçário I',
                 'Grupo II' => 'Berçário II',
                 'Grupo III' => 'Maternal',
                 'Grupo 4' => 'Pré-Escolar',
                 'Grupo 5' => 'Pré-Escolar',
-            ],
-            default => [
-                'Berçário I' => 'Grupo I',
-                'Berçário II' => 'Grupo II',
-                'Maternal' => 'Grupo III',
-                'Pré-Escolar' => 'Grupo 4',
-                'Pré-escola' => 'Grupo 4',
-                'Pre-Escolar' => 'Grupo 4',
-                'Creche (0 a 3 anos)' => 'Grupo I',
-                'Pré-escola (4 e 5 anos)' => 'Grupo 4',
-            ],
+            ], self::mapeamentoVariantesGrupoParaBncc()),
+            default => array_merge([
+                'Berçário I' => self::SERIE_BERCARIO,
+                'Berçário II' => self::nomeSerieGrupo(1),
+                'Maternal' => self::nomeSerieGrupo(3),
+                'Pré-Escolar' => self::nomeSerieGrupo(5),
+                'Pré-escola' => self::nomeSerieGrupo(5),
+                'Pre-Escolar' => self::nomeSerieGrupo(5),
+                'Grupo I' => self::SERIE_BERCARIO,
+                'Grupo II' => self::nomeSerieGrupo(1),
+                'Grupo III' => self::nomeSerieGrupo(2),
+                'Grupo 4' => self::nomeSerieGrupo(4),
+                'Grupo 5' => self::nomeSerieGrupo(5),
+                'Creche (0 a 3 anos)' => self::SERIE_BERCARIO,
+                'Pré-escola (4 e 5 anos)' => self::nomeSerieGrupo(4),
+            ], self::mapeamentoVariantesGrupoParaBercarioG1G5()),
         };
+    }
 
-        return $base;
+    /**
+     * @return array<string, string>
+     */
+    private static function mapeamentoVariantesGrupoParaBercarioG1G5(): array
+    {
+        $mapa = [];
+
+        foreach (self::SERIES_NOMES_VARIANTES_GRUPO as $variante) {
+            $numero = self::numeroGrupoDeNomeSerie($variante);
+            if ($numero !== null) {
+                $mapa[$variante] = self::nomeSerieGrupo($numero);
+            }
+        }
+
+        return $mapa;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function mapeamentoVariantesGrupoParaBncc(): array
+    {
+        $mapa = [];
+
+        foreach (self::SERIES_NOMES_VARIANTES_GRUPO as $variante) {
+            $numero = self::numeroGrupoDeNomeSerie($variante);
+            if ($numero === null) {
+                continue;
+            }
+
+            $mapa[$variante] = match ($numero) {
+                1 => 'Berçário I',
+                2 => 'Berçário II',
+                3 => 'Maternal',
+                default => 'Pré-Escolar',
+            };
+        }
+
+        return $mapa;
     }
 
     /**
@@ -93,26 +240,35 @@ final class EducacaoInfantilDefinicoes
      */
     public static function nomeSerieDestinoMigracao(string $nomeSerieOrigem, LegacyGrade $serieOrigem, string $padraoDestino): ?string
     {
-        $mapa = self::mapeamentoNomesSeriesMigracao($padraoDestino);
+        $padrao = EducacaoInfantilSetupPadrao::resolve($padraoDestino);
+        $mapa = self::mapeamentoNomesSeriesMigracao($padrao);
 
         if (isset($mapa[$nomeSerieOrigem])) {
             return $mapa[$nomeSerieOrigem];
         }
 
-        if (EducacaoInfantilSetupPadrao::resolve($padraoDestino) !== EducacaoInfantilSetupPadrao::GRUPOS_5_CRECHE_PRE) {
+        if ($padrao !== EducacaoInfantilSetupPadrao::BERCARIO_G1_G5) {
             return null;
         }
 
+        $etapa = (int) $serieOrigem->etapa_curso;
+
         if ($nomeSerieOrigem === 'Pré-escola (4 e 5 anos)') {
-            return (int) $serieOrigem->etapa_curso >= 5 ? 'Grupo 5' : 'Grupo 4';
+            return $etapa >= 5 ? self::nomeSerieGrupo(5) : self::nomeSerieGrupo(4);
         }
 
         if ($nomeSerieOrigem === 'Creche (0 a 3 anos)') {
-            return match ((int) $serieOrigem->etapa_curso) {
-                2 => 'Grupo II',
-                3 => 'Grupo III',
-                default => 'Grupo I',
+            return match ($etapa) {
+                2 => self::nomeSerieGrupo(1),
+                3 => self::nomeSerieGrupo(2),
+                4 => self::nomeSerieGrupo(3),
+                default => self::SERIE_BERCARIO,
             };
+        }
+
+        $numero = self::numeroGrupoDeNomeSerie($nomeSerieOrigem);
+        if ($numero !== null) {
+            return self::nomeSerieGrupo($numero);
         }
 
         return null;
@@ -128,62 +284,58 @@ final class EducacaoInfantilDefinicoes
         $nomesAtivos = array_column(self::series($padraoAtivo), 'nm_serie');
 
         return match (EducacaoInfantilSetupPadrao::resolve($padraoAtivo)) {
-            EducacaoInfantilSetupPadrao::BNCC_4_ETAPAS => array_values(array_diff(
-                array_column(self::seriesGruposCinco(), 'nm_serie'),
-                $nomesAtivos
-            )),
+            EducacaoInfantilSetupPadrao::BNCC_4_ETAPAS => array_values(array_unique(array_merge(
+                array_diff(array_column(self::seriesBercarioG1G5(), 'nm_serie'), $nomesAtivos),
+                array_diff(self::SERIES_NOMES_LEGADOS_GRUPOS, $nomesAtivos)
+            ))),
             default => array_values(array_unique(array_merge(
                 array_diff(
                     array_column(self::seriesBnccQuatroEtapas(), 'nm_serie'),
                     $nomesAtivos
                 ),
-                array_diff(self::SERIES_NOMES_ALTERNATIVOS_BNCC, $nomesAtivos)
+                array_diff(self::SERIES_NOMES_ALTERNATIVOS_BNCC, $nomesAtivos),
+                array_diff(self::SERIES_NOMES_LEGADOS_GRUPOS, $nomesAtivos),
+                array_diff(self::SERIES_NOMES_VARIANTES_GRUPO, $nomesAtivos)
             ))),
         };
     }
 
     /**
+     * Berçário (6 meses a 1 ano) + G 1–G 5 (números naturais). Sequência: etapa_curso 1 → 6.
+     *
      * @return list<array{nm_serie: string, etapa_curso: int, etapa_educacenso: int, subetapa: string, concluinte: int}>
      */
-    private static function seriesGruposCinco(): array
+    private static function seriesBercarioG1G5(): array
     {
-        return [
+        $series = [
             [
-                'nm_serie' => 'Grupo I',
+                'nm_serie' => self::SERIE_BERCARIO,
                 'etapa_curso' => 1,
                 'etapa_educacenso' => self::ETAPA_EDUCACENSO_CRECHE,
-                'subetapa' => 'Berçário — Creche',
+                'subetapa' => '6 meses a 1 ano',
                 'concluinte' => 1,
-            ],
-            [
-                'nm_serie' => 'Grupo II',
-                'etapa_curso' => 2,
-                'etapa_educacenso' => self::ETAPA_EDUCACENSO_CRECHE,
-                'subetapa' => 'Berçário — Creche',
-                'concluinte' => 1,
-            ],
-            [
-                'nm_serie' => 'Grupo III',
-                'etapa_curso' => 3,
-                'etapa_educacenso' => self::ETAPA_EDUCACENSO_CRECHE,
-                'subetapa' => 'Berçário — Creche',
-                'concluinte' => 1,
-            ],
-            [
-                'nm_serie' => 'Grupo 4',
-                'etapa_curso' => 4,
-                'etapa_educacenso' => self::ETAPA_EDUCACENSO_PRE_ESCOLA,
-                'subetapa' => 'Pré-escola',
-                'concluinte' => 1,
-            ],
-            [
-                'nm_serie' => 'Grupo 5',
-                'etapa_curso' => 5,
-                'etapa_educacenso' => self::ETAPA_EDUCACENSO_PRE_ESCOLA,
-                'subetapa' => 'Pré-escola',
-                'concluinte' => 2,
             ],
         ];
+
+        $grupos = [
+            [1, '1 ano', self::ETAPA_EDUCACENSO_CRECHE, 1],
+            [2, '2 anos', self::ETAPA_EDUCACENSO_CRECHE, 1],
+            [3, '3 anos', self::ETAPA_EDUCACENSO_CRECHE, 1],
+            [4, '4 anos', self::ETAPA_EDUCACENSO_PRE_ESCOLA, 1],
+            [5, '5 anos', self::ETAPA_EDUCACENSO_PRE_ESCOLA, 2],
+        ];
+
+        foreach ($grupos as [$numero, $idade, $educacenso, $concluinte]) {
+            $series[] = [
+                'nm_serie' => self::nomeSerieGrupo($numero),
+                'etapa_curso' => $numero + 1,
+                'etapa_educacenso' => $educacenso,
+                'subetapa' => $idade,
+                'concluinte' => $concluinte,
+            ];
+        }
+
+        return $series;
     }
 
     /**

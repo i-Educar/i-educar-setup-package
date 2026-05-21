@@ -391,7 +391,7 @@ final class EducacaoInfantilConfigurator
         }
 
         $nmTurma = $grade->nm_serie.' - '.$ano;
-        $sglTurma = mb_substr($grade->nm_serie, 0, 3).$ano;
+        $sglTurma = EducacaoInfantilDefinicoes::siglaTurma($grade->nm_serie, $ano);
 
         LegacySchoolClass::firstOrCreate(
             [

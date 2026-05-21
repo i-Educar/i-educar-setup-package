@@ -64,19 +64,19 @@ php artisan ieducar:matriculas --por-turma=10
 Nos perfis municipais com pipeline padrão, o setup reconfigura a infantil após o `ConfiguracaoEscolarSeeder`:
 
 ```bash
-# Padrão (5 grupos — creche + pré-escola)
+# Padrão (6 etapas: Berçário + G 1–G 5)
 php artisan ieducar:setup saubara-ba
 
 # Arranjo BNCC anterior (4 etapas)
 php artisan ieducar:setup saubara-ba --infantil=bncc-4-etapas
 ```
 
-Slugs: `grupos-5-creche-pre` | `bncc-4-etapas`. Variável `.env`: `IEDUCAR_SETUP_INFANTIL_PADRAO`.
+Slugs: `bercario-g1-g5` (padrão) | `bncc-4-etapas`. Alias legado: `grupos-5-creche-pre`. Variável `.env`: `IEDUCAR_SETUP_INFANTIL_PADRAO`.
 
 Para **trocar o padrão** e **migrar turmas do ano vigente** em ambiente já em uso:
 
 ```bash
-php artisan ieducar:infantil-padrao --infantil=grupos-5-creche-pre --ano=2026
+php artisan ieducar:infantil-padrao --infantil=bercario-g1-g5 --ano=2026
 php artisan ieducar:infantil-padrao --dry-run   # simular
 ```
 

@@ -235,7 +235,7 @@ final class EducacaoInfantilTurmasMigrador
         }
 
         $nmTurma = $serieDestino->nm_serie.' - '.$ano;
-        $sglTurma = mb_substr($serieDestino->nm_serie, 0, 3).$ano;
+        $sglTurma = EducacaoInfantilDefinicoes::siglaTurma($serieDestino->nm_serie, $ano);
 
         $this->registrar(
             $dryRun,

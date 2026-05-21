@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Setup municipal Saubara/BA: identidade, regra avaliativa qualitativa (trimestre + recuperação por etapa),
- * Educação Infantil conforme `ieducar:setup --infantil=…` (padrão: 5 grupos), módulo trimestral, perfis e AEE.
+ * Educação Infantil conforme `ieducar:setup --infantil=…` (padrão: Berçário + G1–G5), módulo trimestral, perfis e AEE.
  *
  * Execução: `php artisan ieducar:setup saubara-ba` ou `… --infantil=bncc-4-etapas` para o arranjo BNCC anterior.
  */
