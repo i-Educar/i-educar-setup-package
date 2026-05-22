@@ -40,6 +40,7 @@ O comando `ieducar:acessos {cidade-uf}` sempre executa `PerfisUsuariosMunicipioS
 | `tanquinho-ba` | `TanquinhoBaSmeApoioUsersSeeder` |
 | `jaguaripe-ba` | `JaguaripeBaSmeApoioUsersSeeder` |
 | `muniz-ferreira-ba` | `MunizFerreiraBaSmeApoioUsersSeeder` |
+| `amelia-rodrigues-ba` | `AmeliaRodriguesBaSmeApoioUsersSeeder` |
 
 Demais slugs: apenas tipos de usuário municipal (sem contas automáticas).
 

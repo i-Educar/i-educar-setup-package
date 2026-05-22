@@ -48,7 +48,7 @@ Definição em código: `iEducar\Packages\BuritiSetup\IeducarSetupProfiles`.
 | `tanquinho-ba` | Tanquinho (BA) | `TanquinhoBaSetupSeeder` | `TanquinhoBaSmeApoioUsersSeeder` |
 | `taperoa-ba` | Taperoá (BA) | `TaperoaBaSetupSeeder` | — |
 | `jaguaripe-ba` | Jaguaripe (BA) | `JaguaripeBaSetupSeeder` | `JaguaripeBaSmeApoioUsersSeeder` |
-| `amelia-rodrigues-ba` | Amélia Rodrigues (BA) | `AmeliaRodriguesBaSetupSeeder` | — |
+| `amelia-rodrigues-ba` | Amélia Rodrigues (BA) | `AmeliaRodriguesBaSetupSeeder` | `AmeliaRodriguesBaSmeApoioUsersSeeder` |
 | `milagres-ba` | Milagres (BA) | `MilagresBaSetupSeeder` | — |
 | `muniz-ferreira-ba` | Muniz Ferreira (BA) | `MunizFerreiraBaSetupSeeder` | `MunizFerreiraBaSmeApoioUsersSeeder` |
 
