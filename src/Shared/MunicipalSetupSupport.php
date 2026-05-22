@@ -31,6 +31,7 @@ trait MunicipalSetupSupport
         ?array $instituicaoIds = null,
         ?int $anoLetivoEducacaoInfantil = null,
     ): void {
+        // Perfis municipais (SME Apoio, Secretaria, etc.) + permissões de turma/matrícula/enturmação.
         $this->call(ConfiguracaoEscolarSeeder::class);
         $this->call(PerfisUsuariosMunicipioSeeder::class);
 
