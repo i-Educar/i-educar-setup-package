@@ -122,13 +122,7 @@ class TaperoaBaSetupSeeder extends Seeder
         );
         $tabela->update(['tipo_nota' => 2]);
 
-        $conceitos = [
-            ['nome' => 'I', 'descricao' => 'Insuficiente — não atingiu objetivos essenciais (0,0 a 2,0)', 'min' => 0.0, 'max' => 2.0],
-            ['nome' => 'AM', 'descricao' => 'Alcance mínimo — parte dos objetivos (2,5 a 4,5)', 'min' => 2.5, 'max' => 4.5],
-            ['nome' => 'AE', 'descricao' => 'Atingiu objetivos essenciais (5,0 a 6,5)', 'min' => 5.0, 'max' => 6.5],
-            ['nome' => 'AP', 'descricao' => 'Atingiu a maioria dos objetivos (7,0 a 8,5)', 'min' => 7.0, 'max' => 8.5],
-            ['nome' => 'AS', 'descricao' => 'Atingiu plenamente todos os objetivos (9,0 a 10,0)', 'min' => 9.0, 'max' => 10.0],
-        ];
+        $conceitos = TaperoaBaMunicipalData::conceitosArt27();
 
         foreach ($conceitos as $row) {
             LegacyValueRoundingTable::query()->firstOrCreate(

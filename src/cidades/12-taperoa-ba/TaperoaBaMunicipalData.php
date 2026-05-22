@@ -43,6 +43,22 @@ final class TaperoaBaMunicipalData
 
     public const NOME_TABELA_CONCEITOS = 'Taperoá/BA — Objetivos (I/AM/AE/AP/AS)';
 
+    /**
+     * Faixas I/AM/AE/AP/AS (Art. 27). descricao ≤ 50 caracteres ({@see modules.tabela_arredondamento_valor}).
+     *
+     * @return list<array{nome: string, descricao: string, min: float, max: float}>
+     */
+    public static function conceitosArt27(): array
+    {
+        return [
+            ['nome' => 'I', 'descricao' => 'Insuficiente — não atingiu obj. essenciais (0-2)', 'min' => 0.0, 'max' => 2.0],
+            ['nome' => 'AM', 'descricao' => 'Alcance mínimo — parte dos objetivos (2,5-4,5)', 'min' => 2.5, 'max' => 4.5],
+            ['nome' => 'AE', 'descricao' => 'Atingiu objetivos essenciais (5,0 a 6,5)', 'min' => 5.0, 'max' => 6.5],
+            ['nome' => 'AP', 'descricao' => 'Atingiu a maioria dos objetivos (7,0 a 8,5)', 'min' => 7.0, 'max' => 8.5],
+            ['nome' => 'AS', 'descricao' => 'Atingiu plenamente os objetivos (9,0 a 10)', 'min' => 9.0, 'max' => 10.0],
+        ];
+    }
+
     public const ANO_TRIMESTRES = 2026;
 
     public const FORMA_AVALIATIVA = 'Mista (qualitativa e quantitativa)';
