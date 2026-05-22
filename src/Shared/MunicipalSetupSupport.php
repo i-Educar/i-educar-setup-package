@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Passos comuns após sincronizar escolas (CSV ou seeder próprio): configuração escolar,
- * perfis municipais, AEE geral opcional e calendário escolar.
+ * perfis municipais, AEE geral opcional, cadastro comum (infantil + metadados + sequência) e calendário escolar.
  *
  * @mixin Seeder
  */
@@ -23,7 +23,7 @@ trait MunicipalSetupSupport
      * @param  bool  $withMunicipalAeeGeral  false quando o município usa apenas AEE escopado (ex.: por CSV).
      * @param  bool  $aplicarEducacaoInfantil  false para pular reconfiguração da infantil (padrão vem de {@see IeducarSetupContext}).
      * @param  array<int>|null  $instituicaoIds  null = instituições alvo do setup (env ou todas).
-     * @param  int|null  $anoLetivoEducacaoInfantil  ano de referência para turmas/vínculos (null = ano corrente).
+     * @param  int|null  $anoLetivoEducacaoInfantil  ano de referência para vínculos escola/série (null = ano corrente).
      */
     protected function runMunicipalStandardPostEscolasPipeline(
         bool $withMunicipalAeeGeral = true,
@@ -38,18 +38,17 @@ trait MunicipalSetupSupport
             $this->call(MunicipalAeeGeralSeeder::class);
         }
 
-        if ($aplicarEducacaoInfantil) {
-            $this->runEducacaoInfantilConformePadraoSetup($instituicaoIds, $anoLetivoEducacaoInfantil);
-        }
-
-        // Após infantil/AEE, garante sequência de enturmação (infantil/fundamental).
-        $this->call(GerarSequenciaEnturmacaoCursosSeeder::class);
+        (new SetupCadastroComumService($this->command, $this))->aplicar(
+            instituicaoIds: $instituicaoIds,
+            anoLetivo: $anoLetivoEducacaoInfantil,
+            aplicarInfantil: $aplicarEducacaoInfantil,
+        );
 
         $this->call(CalendarioEscolarSeeder::class);
     }
 
     /**
-     * Aplica o padrão de Educação Infantil definido em `ieducar:setup --infantil=…` (padrão: 5 grupos).
+     * Aplica o padrão de Educação Infantil (`ieducar:setup --infantil=…`): séries, sequência e vínculos — sem turmas.
      *
      * @param  array<int>|null  $instituicaoIds
      */

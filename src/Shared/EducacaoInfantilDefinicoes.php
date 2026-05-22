@@ -87,7 +87,10 @@ final class EducacaoInfantilDefinicoes
      *   etapa_curso: int,
      *   etapa_educacenso: int,
      *   subetapa: string,
-     *   concluinte: int
+     *   concluinte: int,
+     *   idade_inicial: int,
+     *   idade_final: int,
+     *   idade_ideal: int
      * }>
      */
     public static function series(string $padrao): array
@@ -141,6 +144,48 @@ final class EducacaoInfantilDefinicoes
     /**
      * Sigla de turma: Berçário → Ber{ano}; G N → GN{ano} (sem espaço na sigla).
      */
+    /**
+     * Metadados de série por nome (padrão infantil, BNCC infantil ou mapeamento legado).
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function metadadosPorNomeSerie(string $nomeSerie, ?string $padraoInfantil = null): ?array
+    {
+        $nome = trim($nomeSerie);
+        $padrao = EducacaoInfantilSetupPadrao::resolve($padraoInfantil ?? EducacaoInfantilSetupPadrao::PADRAO);
+
+        foreach (self::series($padrao) as $def) {
+            if ($def['nm_serie'] === $nome) {
+                return self::completarMetadadosSerie($def);
+            }
+        }
+
+        foreach (CursosBnccMetadados::seriesBnccInfantil() as $def) {
+            if ($def['nm_serie'] === $nome) {
+                return self::completarMetadadosSerie($def);
+            }
+        }
+
+        $mapa = self::mapeamentoNomesSeriesMigracao($padrao);
+        if (isset($mapa[$nome])) {
+            return self::metadadosPorNomeSerie($mapa[$nome], $padrao);
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $def
+     * @return array<string, mixed>
+     */
+    public static function completarMetadadosSerie(array $def): array
+    {
+        return array_merge([
+            'carga_horaria' => self::CARGA_HORARIA,
+            'dias_letivos' => self::DIAS_LETIVOS,
+        ], $def);
+    }
+
     public static function siglaTurma(string $nomeSerie, int $ano): string
     {
         if ($nomeSerie === self::SERIE_BERCARIO) {
@@ -314,24 +359,30 @@ final class EducacaoInfantilDefinicoes
                 'etapa_educacenso' => self::ETAPA_EDUCACENSO_CRECHE,
                 'subetapa' => '6 meses a 1 ano',
                 'concluinte' => 1,
+                'idade_inicial' => 0,
+                'idade_final' => 1,
+                'idade_ideal' => 1,
             ],
         ];
 
         $grupos = [
-            [1, '1 ano', self::ETAPA_EDUCACENSO_CRECHE, 1],
-            [2, '2 anos', self::ETAPA_EDUCACENSO_CRECHE, 1],
-            [3, '3 anos', self::ETAPA_EDUCACENSO_CRECHE, 1],
-            [4, '4 anos', self::ETAPA_EDUCACENSO_PRE_ESCOLA, 1],
-            [5, '5 anos', self::ETAPA_EDUCACENSO_PRE_ESCOLA, 2],
+            [1, '1 ano', self::ETAPA_EDUCACENSO_CRECHE, 1, 1, 1, 1],
+            [2, '2 anos', self::ETAPA_EDUCACENSO_CRECHE, 1, 2, 2, 2],
+            [3, '3 anos', self::ETAPA_EDUCACENSO_CRECHE, 1, 3, 3, 3],
+            [4, '4 anos', self::ETAPA_EDUCACENSO_PRE_ESCOLA, 1, 4, 4, 4],
+            [5, '5 anos', self::ETAPA_EDUCACENSO_PRE_ESCOLA, 2, 5, 5, 5],
         ];
 
-        foreach ($grupos as [$numero, $idade, $educacenso, $concluinte]) {
+        foreach ($grupos as [$numero, $idadeTxt, $educacenso, $concluinte, $iIni, $iFim, $iIdeal]) {
             $series[] = [
                 'nm_serie' => self::nomeSerieGrupo($numero),
                 'etapa_curso' => $numero + 1,
                 'etapa_educacenso' => $educacenso,
-                'subetapa' => $idade,
+                'subetapa' => $idadeTxt,
                 'concluinte' => $concluinte,
+                'idade_inicial' => $iIni,
+                'idade_final' => $iFim,
+                'idade_ideal' => $iIdeal,
             ];
         }
 
@@ -346,34 +397,13 @@ final class EducacaoInfantilDefinicoes
     private static function seriesBnccQuatroEtapas(): array
     {
         return [
-            [
-                'nm_serie' => 'Berçário I',
-                'etapa_curso' => 1,
-                'etapa_educacenso' => self::ETAPA_EDUCACENSO_CRECHE,
-                'subetapa' => 'Creche',
-                'concluinte' => 1,
-            ],
-            [
-                'nm_serie' => 'Berçário II',
-                'etapa_curso' => 2,
-                'etapa_educacenso' => self::ETAPA_EDUCACENSO_CRECHE,
-                'subetapa' => 'Creche',
-                'concluinte' => 1,
-            ],
-            [
-                'nm_serie' => 'Maternal',
-                'etapa_curso' => 3,
-                'etapa_educacenso' => self::ETAPA_EDUCACENSO_CRECHE,
-                'subetapa' => 'Creche',
-                'concluinte' => 1,
-            ],
-            [
-                'nm_serie' => 'Pré-Escolar',
-                'etapa_curso' => 4,
-                'etapa_educacenso' => self::ETAPA_EDUCACENSO_PRE_ESCOLA,
-                'subetapa' => 'Pré-escola',
-                'concluinte' => 2,
-            ],
+            ...array_map(
+                static fn (array $def) => array_merge($def, [
+                    'carga_horaria' => self::CARGA_HORARIA,
+                    'dias_letivos' => self::DIAS_LETIVOS,
+                ]),
+                CursosBnccMetadados::seriesBnccInfantil()
+            ),
         ];
     }
 }

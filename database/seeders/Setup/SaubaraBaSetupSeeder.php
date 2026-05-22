@@ -15,7 +15,6 @@ use App\Models\LegacyStageType;
 use App\Models\LegacyValueRoundingTable;
 use iEducar\Packages\BuritiSetup\SaubaraBa\SaubaraBaMunicipalData;
 use iEducar\Packages\BuritiSetup\SaubaraBa\SaubaraBaSchoolCsvSynchronizer;
-use iEducar\Packages\BuritiSetup\Shared\GerarSequenciaEnturmacaoCursosSeeder;
 use iEducar\Packages\BuritiSetup\Shared\MunicipalSetupSupport;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -71,8 +70,6 @@ class SaubaraBaSetupSeeder extends Seeder
             instituicaoIds: $instIds,
             anoLetivoEducacaoInfantil: SaubaraBaMunicipalData::anoLetivoTrimestres(),
         );
-
-        $this->call(GerarSequenciaEnturmacaoCursosSeeder::class);
 
         $this->call(SaubaraBaSmeApoioUsersSeeder::class);
 

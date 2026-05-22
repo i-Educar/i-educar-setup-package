@@ -7,7 +7,7 @@ namespace iEducar\Packages\BuritiSetup\Shared;
 use Illuminate\Console\Command;
 
 /**
- * Orquestra troca de padrão infantil: séries/vínculos + migração de turmas do ano + turmas faltantes.
+ * Orquestra troca de padrão infantil: séries/vínculos + migração de turmas do ano (não cria turmas novas).
  */
 final class EducacaoInfantilPadraoService
 {
@@ -43,7 +43,6 @@ final class EducacaoInfantilPadraoService
             padrao: $padrao,
             artisan: $this->artisan,
             anoCalendario: $anoTurmas,
-            gerarTurmasAoFinal: false,
             desativarSeriesAoAplicar: false,
             anoLetivoUnico: true,
         );
@@ -60,14 +59,13 @@ final class EducacaoInfantilPadraoService
 
         if (!$dryRun) {
             $configurator->desativarSeriesLegadas($instituicaoIds, $anoTurmas);
-            $configurator->gerarTurmasInfantilNosAnos($instituicaoIds, [$anoTurmas]);
 
             $this->artisan?->call('db:seed', [
                 '--class' => GerarSequenciaEnturmacaoCursosSeeder::class,
                 '--force' => true,
             ]);
         } else {
-            $this->artisan?->line('(dry-run) Desativação de séries legadas, turmas faltantes e sequência não executados.');
+            $this->artisan?->line('(dry-run) Desativação de séries legadas e sequência não executados.');
         }
 
         return $resultado;

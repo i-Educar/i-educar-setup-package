@@ -14,6 +14,8 @@ Referência completa dos comandos registrados pelo pacote: assinaturas, argument
 | `ieducar:infantil-padrao` | Troca padrão infantil + migra turmas do ano | Bloqueado sem `--force-production` |
 | `ieducar:acessos` | Tipos de usuário + contas SME Apoio | Bloqueado sem `--force-production` |
 | `ieducar:sequencia-enturmacao` | Só `sequencia_serie` (infantil/fundamental) | Bloqueado sem `--force-production` |
+| `ieducar:cadastro-metadados` | Idades, Educacenso e vínculos em rede já em uso | Bloqueado sem `--force-production` |
+| `ieducar:sequencia-enturmacao-revisar` | Sequência no curso adotado do padrão (MEC) | Bloqueado sem `--force-production` |
 | `ieducar:matriculas` | Matrículas/notas/faltas de **teste** | Sem bloqueio automático — **não use em produção real** |
 
 Após instalar ou atualizar o pacote:
@@ -128,11 +130,11 @@ Configura o i-Educar por **perfil municipal**.
 ### Pipeline
 
 1. **`SeederMaster`** (projeto hospedeiro), salvo `--skip-master`.
-2. **`GerarSequenciaEnturmacaoCursosSeeder`** — sequência infantil/fundamental (ano vigente, referência ano−1).
+2. **`SetupCadastroComumService`** (pós-master): padrão infantil (`--infantil`), metadados (`idade_*`, Educacenso, vínculos escola/série/turma), revisão de sequência MEC e `GerarSequenciaEnturmacaoCursosSeeder`.
 3. **Seeders municipais** do slug, na ordem de `extra_seeders`.
 4. Relatório final (contagens) + log no canal `daily`.
 
-Perfis com `MunicipalSetupSupport` aplicam Educação Infantil conforme `--infantil` / `.env`.
+Perfis com `MunicipalSetupSupport` repetem o passo 2 após `ConfiguracaoEscolarSeeder` / AEE (com ano letivo municipal quando informado).
 
 ### Assinatura
 
@@ -153,7 +155,7 @@ php artisan ieducar:setup {cidade-uf=default-br}
 
 | Opção | Efeito |
 |-------|--------|
-| `--skip-master` | Não roda `SeederMaster` nem sequência pós-master; só seeders municipais |
+| `--skip-master` | Não roda `SeederMaster` nem cadastro comum pós-master; só seeders municipais |
 | `--infantil=` | `grupos-5-creche-pre` ou `bncc-4-etapas` |
 | `--force-production` | Permite execução com `APP_ENV=production` |
 
@@ -227,7 +229,7 @@ php artisan ieducar:infantil-padrao
 2. Migra turmas **ativas** de Educação Infantil **somente no `--ano`** informado (anos fechados/anteriores não são alterados).
 3. Conflito: se já existir turma vazia na série destino, ela é desativada e a turma de origem é migrada; origem vazia é desativada; se ambas tiverem matrículas, aviso.
 4. Desativa séries do padrão antigo verificando turmas ativas **apenas no `--ano`** (turmas de anos encerrados não impedem desativação da série).
-5. Gera turmas faltantes **só de Educação Infantil** (não roda `GerarTurmasSeeder` global — evita erro de FK em outros cursos) e atualiza sequência.
+5. Atualiza sequência de enturmação. **Não cria turmas** — na rede, turmas automáticas vêm só do **AEE** (`AeeSeeder` / `MunicipalAeeGeralSeeder`).
 
 ### Exemplos
 
@@ -302,6 +304,70 @@ php artisan ieducar:sequencia-enturmacao --ano=2026 --force-production
 
 ---
 
+## `ieducar:cadastro-metadados`
+
+Preenche metadados em redes **já em funcionamento**: idades de referência nas séries (distorção idade-série), etapa Educacenso, carga/dias letivos, `padrao_ano_escolar` nos cursos, vínculos `escola_curso` / `escola_serie` / ano letivo da escola e `etapa_educacenso` nas turmas do ano informado.
+
+Por padrão também executa o configurador infantil (séries do padrão, **sem** desativar legadas nem criar turmas). Use `--sem-infantil` para apenas enriquecer o que já existe.
+
+### Assinatura
+
+```text
+php artisan ieducar:cadastro-metadados
+    {--infantil=bercario-g1-g5}
+    {--ano=}
+    {--sem-infantil}
+    {--dry-run}
+    {--force-production}
+```
+
+| Opção | Descrição |
+|-------|-----------|
+| `--infantil` | Slug do padrão infantil (ou `IEDUCAR_SETUP_INFANTIL_PADRAO`) |
+| `--ano` | Ano letivo de referência (padrão: corrente) |
+| `--sem-infantil` | Não reconfigura infantil; só metadados em séries/turmas existentes |
+| `--dry-run` | Simula sem gravar |
+| `--force-production` | Libera em produção |
+
+### Exemplos
+
+```bash
+php artisan ieducar:cadastro-metadados --dry-run
+php artisan ieducar:cadastro-metadados --ano=2026 --force-production
+php artisan ieducar:cadastro-metadados --sem-infantil --ano=2026 --force-production
+```
+
+---
+
+## `ieducar:sequencia-enturmacao-revisar`
+
+Revisa `pmieducar.sequencia_serie` nos **cursos adotados** do padrão setup, unificando cadastros equivalentes no MEC (ex.: dois «Ensino Fundamental» → o curso canônico). A ordem das séries segue o catálogo BNCC/infantil (`EducacaoInfantilDefinicoes`, `CursosBnccMetadados`), com fallback por `etapa_curso` e mapeamento de nomes legados (G1 → G 1, etc.).
+
+Diferente de `ieducar:sequencia-enturmacao`, que só gera sequência para cursos com turmas no **ano anterior**.
+
+### Assinatura
+
+```text
+php artisan ieducar:sequencia-enturmacao-revisar
+    {--infantil=bercario-g1-g5}
+    {--dry-run}
+    {--force-production}
+```
+
+### Fluxo recomendado (cidade em produção)
+
+1. `ieducar:cadastro-metadados` (com `--dry-run` antes, se preferir)
+2. `ieducar:sequencia-enturmacao-revisar`
+3. Se ainda houver lacunas por turmas do ano anterior: `ieducar:sequencia-enturmacao --ano=<vigente>`
+
+```bash
+php artisan ieducar:cadastro-metadados --ano=2026 --dry-run
+php artisan ieducar:cadastro-metadados --ano=2026 --force-production
+php artisan ieducar:sequencia-enturmacao-revisar --force-production
+```
+
+---
+
 ## `ieducar:matriculas`
 
 Gera **dados fictícios** para homologação: alunos, enturmações, notas e faltas.
@@ -365,6 +431,8 @@ Atualize o pacote (**1.1.6+**), `composer dump-autoload -o` e `php artisan optim
 | Só usuários SME / perfis | `ieducar:acessos <slug>` |
 | Trocar 5 grupos ↔ BNCC com turmas em uso | `ieducar:infantil-padrao` |
 | Só sequência de enturmação | `ieducar:sequencia-enturmacao` |
+| Rede em uso: idades, Educacenso, vínculos | `ieducar:cadastro-metadados` |
+| Sequência alinhada ao padrão setup / MEC | `ieducar:sequencia-enturmacao-revisar` |
 | Popular ambiente de teste | `ieducar:matriculas` |
 
 ---

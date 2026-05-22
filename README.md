@@ -5,6 +5,8 @@ Pacote Laravel para o [i-Educar](https://github.com/portabilis/i-educar) que dis
 - **`php artisan ieducar:setup`** — configuração por **perfil municipal** (slug `cidade-uf`), executando o seed nacional (`SeederMaster` do projeto) e, opcionalmente, seeders específicos do município.
 - **`php artisan ieducar:matriculas`** — geração de **matrículas de teste** (com notas e faltas) para laboratório e relatórios.
 
+O setup municipal **não cria turmas** de Educação Infantil nem de outros cursos — apenas **AEE** (via `AeeSeeder` do app). A infantil configura séries, sequência e vínculos escola/série/disciplina.
+
 Compatível com i-Educar **2.10** e **2.11** (PHP **8.3+**, Laravel **11/12**).
 
 ## Licença
