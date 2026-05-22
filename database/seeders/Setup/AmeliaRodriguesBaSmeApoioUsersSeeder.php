@@ -159,35 +159,32 @@ final class AmeliaRodriguesBaSmeApoioUsersSeeder extends Seeder
 
         $employee = LegacyEmployee::query()->where('matricula', $matricula)->first();
         if ($employee !== null) {
-            $personId = (int) $employee->getKey();
-            foreach ($instituicoes as $instituicaoId) {
-                LegacyUser::query()->updateOrCreate(
-                    ['cod_usuario' => $personId, 'ref_cod_instituicao' => $instituicaoId],
-                    [
-                        'cod_usuario' => $personId,
-                        'ref_cod_instituicao' => $instituicaoId,
-                        'ref_funcionario_cad' => self::USUARIO_CAD,
-                        'ref_cod_tipo_usuario' => $tipoUsuarioId,
-                        'data_cadastro' => now(),
-                        'ativo' => 1,
-                    ]
-                );
-            }
+            $personId = (int) $employee->ref_cod_pessoa_fj;
+            $this->garantirFisica($personId, $u, $cpfInt);
+            $this->vincularUsuarioInstituicoes($personId, $instituicoes, $tipoUsuarioId);
 
             return;
         }
 
-        $person = LegacyPerson::create([
-            'nome' => $u['nome'],
-            'tipo' => 'F',
-            'situacao' => 'A',
-            'origem_gravacao' => 'M',
-            'operacao' => 'I',
-            'email' => $u['email'] ?? null,
-        ]);
+        $personId = LegacyIndividual::query()->where('cpf', $cpfInt)->value('idpes');
+        $personId = $personId !== null ? (int) $personId : $this->resolverIdpesOrfaoPessoa($u);
 
-        $employee = LegacyEmployee::create([
-            'ref_cod_pessoa_fj' => $person->getKey(),
+        if ($personId === null) {
+            $person = LegacyPerson::create([
+                'nome' => $u['nome'],
+                'tipo' => 'F',
+                'situacao' => 'A',
+                'origem_gravacao' => 'M',
+                'operacao' => 'I',
+                'email' => $u['email'] ?? null,
+            ]);
+            $personId = (int) $person->getKey();
+        }
+
+        $this->garantirFisica($personId, $u, $cpfInt);
+
+        LegacyEmployee::create([
+            'ref_cod_pessoa_fj' => $personId,
             'matricula' => $matricula,
             'senha' => Hash::make($senhaPlana),
             'ativo' => 1,
@@ -195,8 +192,52 @@ final class AmeliaRodriguesBaSmeApoioUsersSeeder extends Seeder
             'email' => $u['email'] ?? null,
         ]);
 
-        $personId = (int) $employee->getKey();
+        $this->vincularUsuarioInstituicoes($personId, $instituicoes, $tipoUsuarioId);
+    }
 
+    /**
+     * Reaproveita idpes de tentativa anterior que criou pessoa sem fisica/funcionario (falha de FK).
+     *
+     * @param array{email?: string} $u
+     */
+    private function resolverIdpesOrfaoPessoa(array $u): ?int
+    {
+        $email = trim((string) ($u['email'] ?? ''));
+        if ($email === '') {
+            return null;
+        }
+
+        $idpes = DB::table('cadastro.pessoa as p')
+            ->where('p.email', $email)
+            ->whereNotExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('cadastro.fisica as f')
+                    ->whereColumn('f.idpes', 'p.idpes');
+            })
+            ->whereNotExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('portal.funcionario as fn')
+                    ->whereColumn('fn.ref_cod_pessoa_fj', 'p.idpes');
+            })
+            ->value('p.idpes');
+
+        return $idpes !== null ? (int) $idpes : null;
+    }
+
+    /**
+     * @param array{
+     *   nome: string,
+     *   nascimento: string,
+     *   sexo: string,
+     *   mae?: string,
+     *   pai?: string,
+     *   estado_civil?: string,
+     *   naturalidade?: string,
+     *   celular?: string
+     * } $u
+     */
+    private function garantirFisica(int $personId, array $u, int $cpfInt): void
+    {
         LegacyIndividual::query()->updateOrCreate(
             ['idpes' => $personId],
             array_filter([
@@ -226,7 +267,13 @@ final class AmeliaRodriguesBaSmeApoioUsersSeeder extends Seeder
                 ]
             );
         }
+    }
 
+    /**
+     * @param list<int> $instituicoes
+     */
+    private function vincularUsuarioInstituicoes(int $personId, array $instituicoes, int $tipoUsuarioId): void
+    {
         foreach ($instituicoes as $instituicaoId) {
             LegacyUser::query()->updateOrCreate(
                 ['cod_usuario' => $personId, 'ref_cod_instituicao' => $instituicaoId],
