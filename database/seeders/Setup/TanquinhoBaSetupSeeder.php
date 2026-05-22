@@ -11,6 +11,8 @@ use App\Models\LegacyInstitution;
 use App\Models\LegacyRoundingTable;
 use App\Models\LegacySchool;
 use App\Models\LegacySchoolAcademicYear;
+use App\Models\LegacySchoolClass;
+use App\Models\LegacySchoolClassStage;
 use App\Models\LegacyStageType;
 use iEducar\Packages\BuritiSetup\Shared\MunicipalSetupSupport;
 use iEducar\Packages\BuritiSetup\TanquinhoBa\TanquinhoBaMunicipalData;
@@ -260,6 +262,29 @@ class TanquinhoBaSetupSeeder extends Seeder
                             'escola_ano_letivo_id' => $ealPk,
                         ]
                     );
+                }
+
+                $turmas = LegacySchoolClass::query()
+                    ->where('ativo', 1)
+                    ->where('ano', $ano)
+                    ->where('ref_ref_cod_escola', (int) $escola->cod_escola)
+                    ->get(['cod_turma']);
+
+                foreach ($turmas as $turma) {
+                    foreach ($periodos as $p) {
+                        LegacySchoolClassStage::query()->updateOrCreate(
+                            [
+                                'ref_cod_turma' => (int) $turma->cod_turma,
+                                'ref_cod_modulo' => (int) $modulo->cod_modulo,
+                                'sequencial' => (int) $p['seq'],
+                            ],
+                            [
+                                'data_inicio' => $p['start'],
+                                'data_fim' => $p['end'],
+                                'dias_letivos' => (int) $p['days'],
+                            ]
+                        );
+                    }
                 }
             }
         }
