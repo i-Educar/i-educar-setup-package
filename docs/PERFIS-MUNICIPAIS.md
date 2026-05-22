@@ -18,6 +18,7 @@ Documentação completa dos comandos: [`COMANDOS-ARTISAN.md`](COMANDOS-ARTISAN.m
 | `saubara-ba` | Saubara (BA) | `SaubaraBaSetupSeeder` |
 | `central-ba` | Central (BA) | `CentralBaSetupSeeder` |
 | `tanquinho-ba` | Tanquinho (BA) | `TanquinhoBaSetupSeeder` |
+| `taperoa-ba` | Taperoá (BA) | `TaperoaBaSetupSeeder` |
 | `jaguaripe-ba` | Jaguaripe (BA) | `JaguaripeBaSetupSeeder` |
 | `amelia-rodrigues-ba` | Amélia Rodrigues (BA) | `AmeliaRodriguesBaSetupSeeder` |
 | `milagres-ba` | Milagres (BA) | `MilagresBaSetupSeeder` |

@@ -14,6 +14,7 @@ use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\MilagresBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\MunizFerreiraBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\PortoAlegreRsSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\SaubaraBaSetupSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\TaperoaBaSetupSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\TanquinhoBaSetupSeeder;
 
 /**
@@ -106,6 +107,13 @@ final class IeducarSetupProfiles
                 'description' => 'Regra quantitativa/mista (média 5,0), 3 trimestres 2026, escolas por CSV, perfis e AEE.',
                 'extra_seeders' => [
                     TanquinhoBaSetupSeeder::class,
+                ],
+            ],
+            'taperoa-ba' => [
+                'label' => 'Taperoá (BA)',
+                'description' => 'SME: regra mista (conceitos + média 5,0), 3 unidades letivas, infantil Berçário+G1–G5, CSV taperoa-ba.csv e AEE.',
+                'extra_seeders' => [
+                    TaperoaBaSetupSeeder::class,
                 ],
             ],
             'jaguaripe-ba' => [

@@ -1,7 +1,7 @@
 {
     "name": "buriti/i-educar-setup-package",
     "description": "Comandos ieducar:setup e ieducar:matriculas com perfis municipais (slug) para o i-Educar.",
-    "version": "1.4.1",
+    "version": "1.5.0",
     "type": "library",
     "license": "GPL-2.0-or-later",
     "keywords": [
@@ -31,6 +31,7 @@
             "iEducar\\Packages\\BuritiSetup\\SaubaraBa\\": "src/cidades/04-saubara-ba/",
             "iEducar\\Packages\\BuritiSetup\\CentralBa\\": "src/cidades/05-central-ba/",
             "iEducar\\Packages\\BuritiSetup\\TanquinhoBa\\": "src/cidades/09-tanquinho-ba/",
+            "iEducar\\Packages\\BuritiSetup\\TaperoaBa\\": "src/cidades/12-taperoa-ba/",
             "iEducar\\Packages\\BuritiSetup\\JaguaripeBa\\": "src/cidades/10-jaguaripe-ba/",
             "iEducar\\Packages\\BuritiSetup\\AmeliaRodriguesBa\\": "src/cidades/11-amelia-rodrigues-ba/",
             "iEducar\\Packages\\BuritiSetup\\MunizFerreiraBa\\": "src/cidades/13-muniz-ferreira-ba/",
@@ -43,6 +44,7 @@
             "src/cidades/04-saubara-ba",
             "src/cidades/05-central-ba",
             "src/cidades/09-tanquinho-ba",
+            "src/cidades/12-taperoa-ba",
             "src/cidades/10-jaguaripe-ba",
             "src/cidades/11-amelia-rodrigues-ba",
             "src/cidades/13-muniz-ferreira-ba"

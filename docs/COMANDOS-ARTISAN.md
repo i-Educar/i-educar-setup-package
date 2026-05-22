@@ -46,6 +46,7 @@ Definição em código: `iEducar\Packages\BuritiSetup\IeducarSetupProfiles`.
 | `saubara-ba` | Saubara (BA) | `SaubaraBaSetupSeeder` | `SaubaraBaSmeApoioUsersSeeder` |
 | `central-ba` | Central (BA) | `CentralBaSetupSeeder` | `CentralBaSmeApoioUsersSeeder` |
 | `tanquinho-ba` | Tanquinho (BA) | `TanquinhoBaSetupSeeder` | `TanquinhoBaSmeApoioUsersSeeder` |
+| `taperoa-ba` | Taperoá (BA) | `TaperoaBaSetupSeeder` | — |
 | `jaguaripe-ba` | Jaguaripe (BA) | `JaguaripeBaSetupSeeder` | `JaguaripeBaSmeApoioUsersSeeder` |
 | `amelia-rodrigues-ba` | Amélia Rodrigues (BA) | `AmeliaRodriguesBaSetupSeeder` | — |
 | `milagres-ba` | Milagres (BA) | `MilagresBaSetupSeeder` | — |
