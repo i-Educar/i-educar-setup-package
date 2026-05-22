@@ -13,6 +13,29 @@ final class CursosBnccMetadados
 
     public const CURSO_MEDIO = 'Ensino Médio';
 
+    /** Educacenso: EF 9 anos — 1º ano (id 14) até 8º (21); 9º ano = 41. */
+    private const ETAPA_EDUCACENSO_EF_1_ANO = 14;
+
+    private const ETAPA_EDUCACENSO_EF_9_ANO = 41;
+
+    /**
+     * Código da etapa Educacenso para o nº ano do Ensino Fundamental (1–9).
+     *
+     * @see database/sqls/inserts/public.etapa_educacenso.sql
+     */
+    public static function etapaEducacensoEnsinoFundamental(int $numeroAno): int
+    {
+        if ($numeroAno === 9) {
+            return self::ETAPA_EDUCACENSO_EF_9_ANO;
+        }
+
+        if ($numeroAno >= 1 && $numeroAno <= 8) {
+            return self::ETAPA_EDUCACENSO_EF_1_ANO + $numeroAno - 1;
+        }
+
+        throw new \InvalidArgumentException('Ano do Ensino Fundamental inválido: '.$numeroAno);
+    }
+
     /**
      * @return list<array{
      *   nm_serie: string,
@@ -37,7 +60,7 @@ final class CursosBnccMetadados
             $series[] = [
                 'nm_serie' => $ano.'º ano',
                 'etapa_curso' => $ano,
-                'etapa_educacenso' => $ano + 18,
+                'etapa_educacenso' => self::etapaEducacensoEnsinoFundamental($ano),
                 'subetapa' => $ano.'º ano',
                 'concluinte' => $ano === 9 ? 2 : 1,
                 'idade_inicial' => $idade,

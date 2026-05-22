@@ -58,6 +58,7 @@ class IeducarSetup extends Command
         }
 
         IeducarSetupContext::setEducacaoInfantilPadrao($padraoInfantil);
+        IeducarSetupContext::setEnsinoMedioApenasCursoNoFluxoPadrao(true);
 
         $this->info('🚀 Iniciando configuração automática do i-Educar...');
         $this->line("📍 Perfil: {$profile['label']} ({$cidadeUf})");

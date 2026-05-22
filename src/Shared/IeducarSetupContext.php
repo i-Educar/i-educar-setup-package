@@ -14,6 +14,9 @@ final class IeducarSetupContext
 {
     private static string $educacaoInfantilPadrao = EducacaoInfantilSetupPadrao::PADRAO;
 
+    /** No {@see IeducarSetup} / {@see SetupCadastroComumService}: Ensino Médio só como curso (sem séries). */
+    private static bool $ensinoMedioApenasCursoNoFluxoPadrao = true;
+
     public static function setEducacaoInfantilPadrao(string $padrao): void
     {
         self::$educacaoInfantilPadrao = EducacaoInfantilSetupPadrao::resolve($padrao);
@@ -24,8 +27,19 @@ final class IeducarSetupContext
         return self::$educacaoInfantilPadrao;
     }
 
+    public static function setEnsinoMedioApenasCursoNoFluxoPadrao(bool $apenasCurso): void
+    {
+        self::$ensinoMedioApenasCursoNoFluxoPadrao = $apenasCurso;
+    }
+
+    public static function ensinoMedioApenasCursoNoFluxoPadrao(): bool
+    {
+        return self::$ensinoMedioApenasCursoNoFluxoPadrao;
+    }
+
     public static function reset(): void
     {
         self::$educacaoInfantilPadrao = EducacaoInfantilSetupPadrao::PADRAO;
+        self::$ensinoMedioApenasCursoNoFluxoPadrao = true;
     }
 }

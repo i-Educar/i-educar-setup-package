@@ -180,10 +180,7 @@ final class EducacaoInfantilDefinicoes
      */
     public static function completarMetadadosSerie(array $def): array
     {
-        return array_merge([
-            'carga_horaria' => self::CARGA_HORARIA,
-            'dias_letivos' => self::DIAS_LETIVOS,
-        ], $def);
+        return SerieMetadadosCatalogo::atributosGravacaoSerie($def);
     }
 
     public static function siglaTurma(string $nomeSerie, int $ano): string

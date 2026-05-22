@@ -23,17 +23,22 @@ final class SequenciaEnturmacaoRevisorService
 
     /**
      * @param  array<int>  $instituicaoIds
+     * @param  list<string>|null  $gruposMec  Chaves de {@see CursoGrupoMec} (ex.: só {@see CursoGrupoMec::MEDIO}); null = todos.
      */
     public function revisar(
         array $instituicaoIds,
         string $padraoInfantil,
         bool $dryRun = false,
+        ?array $gruposMec = null,
     ): SequenciaEnturmacaoRevisaoResultado {
         $resultado = new SequenciaEnturmacaoRevisaoResultado;
         $padraoInfantil = EducacaoInfantilSetupPadrao::resolve($padraoInfantil);
 
         foreach ($instituicaoIds as $instituicaoId) {
             foreach (CursoGrupoMec::grupos() as $grupo => $meta) {
+                if ($gruposMec !== null && !in_array($grupo, $gruposMec, true)) {
+                    continue;
+                }
                 $this->revisarGrupo($instituicaoId, $grupo, $meta, $padraoInfantil, $resultado, $dryRun);
             }
         }

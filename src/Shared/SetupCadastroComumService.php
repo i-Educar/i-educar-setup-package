@@ -64,6 +64,7 @@ final class SetupCadastroComumService
             instituicaoIds: $ids,
             padraoInfantil: $padrao,
             dryRun: false,
+            gruposMec: [CursoGrupoMec::INFANTIL, CursoGrupoMec::FUNDAMENTAL],
         );
 
         $this->executarGerarSequenciaEnturmacao($ano);

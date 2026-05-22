@@ -27,6 +27,7 @@ final class CadastroEscolarMetadadosService
 
     /**
      * @param  array<int>  $instituicaoIds
+     * @param  list<string>|null  $gruposMec  Chaves {@see CursoGrupoMec}; null = todos os grupos nas séries.
      */
     public function aplicar(
         array $instituicaoIds,
@@ -34,6 +35,7 @@ final class CadastroEscolarMetadadosService
         int $anoLetivo,
         bool $dryRun = false,
         bool $aplicarInfantil = true,
+        ?array $gruposMec = null,
     ): CadastroEscolarMetadadosResultado {
         $resultado = new CadastroEscolarMetadadosResultado;
         $padraoInfantil = EducacaoInfantilSetupPadrao::resolve($padraoInfantil);
@@ -50,16 +52,19 @@ final class CadastroEscolarMetadadosService
                 ))->aplicar([$instituicaoId]);
             }
 
-            $this->enriquecerCursosInstituicao($instituicaoId, $resultado, $dryRun);
-            $this->enriquecerSeriesInstituicao($instituicaoId, $padraoInfantil, $resultado, $dryRun);
-            $this->enriquecerVinculosEscola($instituicaoId, $anoLetivo, $resultado, $dryRun);
-            $this->enriquecerTurmasAno($instituicaoId, $anoLetivo, $padraoInfantil, $resultado, $dryRun);
+            $this->enriquecerCursosInstituicao($instituicaoId, $resultado, $dryRun, $gruposMec);
+            $this->enriquecerSeriesInstituicao($instituicaoId, $padraoInfantil, $resultado, $dryRun, $gruposMec);
+            $this->enriquecerVinculosEscola($instituicaoId, $anoLetivo, $resultado, $dryRun, $gruposMec);
+            $this->enriquecerTurmasAno($instituicaoId, $anoLetivo, $padraoInfantil, $resultado, $dryRun, $gruposMec);
         }
 
         return $resultado;
     }
 
-    private function enriquecerCursosInstituicao(int $instituicaoId, CadastroEscolarMetadadosResultado $r, bool $dryRun): void
+    /**
+     * @param  list<string>|null  $gruposMec
+     */
+    private function enriquecerCursosInstituicao(int $instituicaoId, CadastroEscolarMetadadosResultado $r, bool $dryRun, ?array $gruposMec = null): void
     {
         $cursos = LegacyCourse::query()
             ->where('ref_cod_instituicao', $instituicaoId)
@@ -69,7 +74,7 @@ final class CadastroEscolarMetadadosService
 
         foreach ($cursos as $curso) {
             $grupo = CursoGrupoMec::grupoPorNomeCurso($curso->nm_curso);
-            if ($grupo === null) {
+            if ($grupo === null || ($gruposMec !== null && !in_array($grupo, $gruposMec, true))) {
                 continue;
             }
 
@@ -92,34 +97,45 @@ final class CadastroEscolarMetadadosService
         }
     }
 
+    /**
+     * @param  list<string>|null  $gruposMec
+     */
     private function enriquecerSeriesInstituicao(
         int $instituicaoId,
         string $padraoInfantil,
         CadastroEscolarMetadadosResultado $r,
         bool $dryRun,
+        ?array $gruposMec = null,
     ): void {
         $series = LegacyGrade::query()
             ->whereHas('course', fn ($q) => $q->where('ref_cod_instituicao', $instituicaoId)->where('ativo', 1))
             ->where('ativo', 1)
+            ->with('course')
             ->get();
 
         foreach ($series as $grade) {
-            $meta = SerieMetadadosCatalogo::resolver($grade->nm_serie, $padraoInfantil);
+            $curso = $grade->course;
+            if ($curso === null) {
+                continue;
+            }
+            $grupo = CursoGrupoMec::grupoPorNomeCurso($curso->nm_curso);
+            if ($grupo === null || ($gruposMec !== null && !in_array($grupo, $gruposMec, true))) {
+                continue;
+            }
+
+            $meta = SerieMetadadosCatalogo::resolver($grade->nm_serie, $padraoInfantil, $grupo);
             if ($meta === null) {
                 continue;
             }
 
-            $payload = [
-                'etapa_curso' => $meta['etapa_curso'],
-                'etapa_educacenso' => $meta['etapa_educacenso'],
-                'descricao' => $meta['subetapa'] ?? $grade->descricao,
-                'concluinte' => $meta['concluinte'],
-                'carga_horaria' => $meta['carga_horaria'] ?? EducacaoInfantilDefinicoes::CARGA_HORARIA,
-                'dias_letivos' => $meta['dias_letivos'] ?? EducacaoInfantilDefinicoes::DIAS_LETIVOS,
-                'idade_inicial' => $meta['idade_inicial'],
-                'idade_final' => $meta['idade_final'],
-                'idade_ideal' => $meta['idade_ideal'],
-            ];
+            $payload = array_merge(
+                [
+                    'carga_horaria' => EducacaoInfantilDefinicoes::CARGA_HORARIA,
+                    'dias_letivos' => EducacaoInfantilDefinicoes::DIAS_LETIVOS,
+                    'descricao' => $grade->descricao,
+                ],
+                $meta
+            );
 
             if (!$dryRun) {
                 $grade->update($payload);
@@ -128,7 +144,10 @@ final class CadastroEscolarMetadadosService
         }
     }
 
-    private function enriquecerVinculosEscola(int $instituicaoId, int $anoLetivo, CadastroEscolarMetadadosResultado $r, bool $dryRun): void
+    /**
+     * @param  list<string>|null  $gruposMec
+     */
+    private function enriquecerVinculosEscola(int $instituicaoId, int $anoLetivo, CadastroEscolarMetadadosResultado $r, bool $dryRun, ?array $gruposMec = null): void
     {
         $anosPg = '{'.implode(',', [$anoLetivo]).'}';
         $escolas = LegacySchool::query()->where('ref_cod_instituicao', $instituicaoId)->where('ativo', 1)->get();
@@ -155,6 +174,17 @@ final class CadastroEscolarMetadadosService
                 ->pluck('ref_cod_curso');
 
             foreach ($cursosEscola as $codCurso) {
+                if ($gruposMec !== null) {
+                    $curso = LegacyCourse::query()->find($codCurso);
+                    if ($curso === null) {
+                        continue;
+                    }
+                    $grupo = CursoGrupoMec::grupoPorNomeCurso($curso->nm_curso);
+                    if ($grupo === null || !in_array($grupo, $gruposMec, true)) {
+                        continue;
+                    }
+                }
+
                 if (!$dryRun) {
                     LegacySchoolCourse::query()->updateOrCreate(
                         [
@@ -178,6 +208,17 @@ final class CadastroEscolarMetadadosService
                 ->pluck('ref_cod_serie');
 
             foreach ($seriesEscola as $codSerie) {
+                if ($gruposMec !== null) {
+                    $grade = LegacyGrade::query()->with('course')->find($codSerie);
+                    if ($grade?->course === null) {
+                        continue;
+                    }
+                    $grupo = CursoGrupoMec::grupoPorNomeCurso($grade->course->nm_curso);
+                    if ($grupo === null || !in_array($grupo, $gruposMec, true)) {
+                        continue;
+                    }
+                }
+
                 if (!$dryRun) {
                     LegacySchoolGrade::query()->updateOrCreate(
                         [
@@ -196,18 +237,22 @@ final class CadastroEscolarMetadadosService
         }
     }
 
+    /**
+     * @param  list<string>|null  $gruposMec
+     */
     private function enriquecerTurmasAno(
         int $instituicaoId,
         int $anoLetivo,
         string $padraoInfantil,
         CadastroEscolarMetadadosResultado $r,
         bool $dryRun,
+        ?array $gruposMec = null,
     ): void {
         $turmas = LegacySchoolClass::query()
             ->where('ano', $anoLetivo)
             ->where('ativo', 1)
             ->whereHas('school', fn ($q) => $q->where('ref_cod_instituicao', $instituicaoId))
-            ->with('grade')
+            ->with('grade.course')
             ->get();
 
         foreach ($turmas as $turma) {
@@ -216,9 +261,18 @@ final class CadastroEscolarMetadadosService
                 continue;
             }
 
+            $curso = $grade->course;
+            if ($curso !== null && $gruposMec !== null) {
+                $grupo = CursoGrupoMec::grupoPorNomeCurso($curso->nm_curso);
+                if ($grupo === null || !in_array($grupo, $gruposMec, true)) {
+                    continue;
+                }
+            }
+
             $etapa = $grade->etapa_educacenso;
             if ($etapa === null || $etapa === 0) {
-                $meta = SerieMetadadosCatalogo::resolver($grade->nm_serie, $padraoInfantil);
+                $grupoTurma = $curso !== null ? CursoGrupoMec::grupoPorNomeCurso($curso->nm_curso) : null;
+                $meta = SerieMetadadosCatalogo::resolver($grade->nm_serie, $padraoInfantil, $grupoTurma);
                 $etapa = $meta !== null ? ($meta['etapa_educacenso'] ?? null) : null;
             }
 

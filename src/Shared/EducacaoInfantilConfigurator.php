@@ -215,18 +215,10 @@ final class EducacaoInfantilConfigurator
                 ])
             );
 
-            $grade->update([
-                'etapa_curso' => $def['etapa_curso'],
-                'carga_horaria' => $def['carga_horaria'] ?? EducacaoInfantilDefinicoes::CARGA_HORARIA,
-                'dias_letivos' => $def['dias_letivos'] ?? EducacaoInfantilDefinicoes::DIAS_LETIVOS,
-                'etapa_educacenso' => $def['etapa_educacenso'],
-                'descricao' => $def['subetapa'],
-                'concluinte' => $def['concluinte'],
-                'idade_inicial' => $def['idade_inicial'] ?? null,
-                'idade_final' => $def['idade_final'] ?? null,
-                'idade_ideal' => $def['idade_ideal'] ?? null,
-                'ativo' => 1,
-            ]);
+            $grade->update(array_merge(
+                EducacaoInfantilDefinicoes::completarMetadadosSerie($def),
+                ['ativo' => 1]
+            ));
 
             $grades[] = $grade;
         }

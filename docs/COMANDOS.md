@@ -7,7 +7,7 @@
 Configura o i-Educar em duas etapas lógicas:
 
 1. Executa sempre **`Database\Seeders\SeederMaster`** do projeto hospedeiro (cadastros nacionais, calendário, benefícios, etc.).
-2. Em seguida, garante a **sequência de enturmação (infantil/fundamental)** em `pmieducar.sequencia_serie` para cursos disponíveis no ano vigente, tomando como referência os cursos presentes nas turmas do ano anterior.
+2. Em seguida, aplica cadastro comum (infantil, metadados infantil/fundamental, sequência MEC sem médio). O **Ensino Médio** no seeder escolar fica só como **curso**; séries e sequência do médio: `ieducar:ensino-medio`.
 3. Se o argumento `cidade-uf` tiver seeders extras definidos em `IeducarSetupProfiles`, executa cada classe na ordem.
 
 ### Assinatura
@@ -102,6 +102,19 @@ php artisan ieducar:infantil-padrao --infantil=bncc-4-etapas
 # Simular
 php artisan ieducar:infantil-padrao --dry-run --ano=2026
 ```
+
+---
+
+## `ieducar:ensino-medio`
+
+Complementa séries, vínculos escola-série, disciplinas BNCC, metadados e sequência de enturmação do **Ensino Médio** (após o setup ter criado só o curso).
+
+```bash
+php artisan ieducar:ensino-medio
+php artisan ieducar:ensino-medio --ano=2026 --force-production
+```
+
+Detalhes: [`COMANDOS-ARTISAN.md`](COMANDOS-ARTISAN.md#ieducarensino-medio).
 
 ---
 

@@ -16,6 +16,7 @@ Referência completa dos comandos registrados pelo pacote: assinaturas, argument
 | `ieducar:sequencia-enturmacao` | Só `sequencia_serie` (infantil/fundamental) | Bloqueado sem `--force-production` |
 | `ieducar:cadastro-metadados` | Idades, Educacenso e vínculos em rede já em uso | Bloqueado sem `--force-production` |
 | `ieducar:sequencia-enturmacao-revisar` | Sequência no curso adotado do padrão (MEC) | Bloqueado sem `--force-production` |
+| `ieducar:ensino-medio` | Séries, vínculos, disciplinas e sequência do **Ensino Médio** | Bloqueado sem `--force-production` |
 | `ieducar:matriculas` | Matrículas/notas/faltas de **teste** | Sem bloqueio automático — **não use em produção real** |
 
 Após instalar ou atualizar o pacote:
@@ -131,7 +132,7 @@ Configura o i-Educar por **perfil municipal**.
 ### Pipeline
 
 1. **`SeederMaster`** (projeto hospedeiro), salvo `--skip-master`.
-2. **`SetupCadastroComumService`** (pós-master): padrão infantil (`--infantil`), metadados (`idade_*`, Educacenso, vínculos escola/série/turma), revisão de sequência MEC e `GerarSequenciaEnturmacaoCursosSeeder`.
+2. **`SetupCadastroComumService`** (pós-master): padrão infantil (`--infantil`), metadados (infantil + fundamental), revisão de sequência MEC **só infantil e fundamental**, e `GerarSequenciaEnturmacaoCursosSeeder`. No **`ConfiguracaoEscolarSeeder`**, o **Ensino Médio** fica apenas como **curso** (sem séries, vínculos escola-série nem sequência); use `ieducar:ensino-medio` quando a rede for ofertar o médio.
 3. **Seeders municipais** do slug, na ordem de `extra_seeders`.
 4. Relatório final (contagens) + log no canal `daily`.
 
@@ -365,6 +366,38 @@ php artisan ieducar:sequencia-enturmacao-revisar
 php artisan ieducar:cadastro-metadados --ano=2026 --dry-run
 php artisan ieducar:cadastro-metadados --ano=2026 --force-production
 php artisan ieducar:sequencia-enturmacao-revisar --force-production
+```
+
+---
+
+## `ieducar:ensino-medio`
+
+Complementa o **Ensino Médio** quando a rede passar a ofertá-lo. No `ieducar:setup`, o médio é criado **somente como curso** (vínculo escola-curso); este comando executa o restante:
+
+1. `ConfiguracaoEscolarSeeder::complementarEnsinoMedio()` — séries 1º–3º ano, regras de avaliação por ano, `escola_serie`, disciplinas BNCC e sequência `serie_origem → serie_destino` na instituição.
+2. Metadados (`idade_*`, Educacenso) só para séries do curso médio.
+3. Revisão de sequência MEC só para o grupo Ensino Médio (salvo `--sem-sequencia`).
+
+### Assinatura
+
+```text
+php artisan ieducar:ensino-medio
+    {--infantil=bercario-g1-g5}
+    {--ano=}
+    {--sem-sequencia}
+    {--dry-run}
+    {--force-production}
+```
+
+| Opção | Descrição |
+|-------|-----------|
+| `--ano` | Ano letivo para vínculos escola/série (padrão: ano corrente) |
+| `--sem-sequencia` | Não chama `SequenciaEnturmacaoRevisorService` para o médio |
+| `--dry-run` | Simula metadados/sequência; **não** executa o complemento do seeder escolar |
+
+```bash
+php artisan ieducar:ensino-medio --dry-run
+php artisan ieducar:ensino-medio --ano=2026 --force-production
 ```
 
 ---
