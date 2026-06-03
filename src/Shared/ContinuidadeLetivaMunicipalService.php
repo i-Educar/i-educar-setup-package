@@ -210,7 +210,7 @@ final class ContinuidadeLetivaMunicipalService
         LegacySchoolCourse::query()
             ->whereIn('ref_cod_escola', $codEscolas)
             ->where('ativo', 1)
-            ->each(function (LegacySchoolCourse $vinculo) use ($anos, $pgArray): void {
+            ->each(function (LegacySchoolCourse $vinculo) use ($anos): void {
                 $atuais = $this->parsePgIntArray($vinculo->anos_letivos);
                 $merged = array_values(array_unique(array_merge($atuais, $anos)));
                 sort($merged);
