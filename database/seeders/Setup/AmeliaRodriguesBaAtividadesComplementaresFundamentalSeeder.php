@@ -33,20 +33,28 @@ final class AmeliaRodriguesBaAtividadesComplementaresFundamentalSeeder extends S
             return;
         }
 
+        $flexiveis = AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesFlexiveisPorEscola();
+        foreach ($flexiveis as $codEscola => $flex) {
+            AmeliaRodriguesBaAtividadesComplementaresFundamentalData::validarFlexiveisEscola($flex, (int) $codEscola);
+        }
+
         (new AtividadesComplementaresFundamentalService($this->command))->aplicar(
             instituicaoIds: $instituicoes,
             atividadesObrigatorias: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesObrigatoriasRede(),
-            flexiveisPorEscola: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesFlexiveisPorEscola(),
+            flexiveisPorEscola: $flexiveis,
             anoLetivo: AmeliaRodriguesBaMunicipalData::ANO_TRIMESTRES,
+            conjuntoFechadoRede: true,
         );
 
+        $this->command?->line('  Obrigatórias INEP: '.AmeliaRodriguesBaAtividadesComplementaresFundamentalData::ROTULO_LINGUAGEM
+            .' + '.AmeliaRodriguesBaAtividadesComplementaresFundamentalData::ROTULO_MATEMATICA);
         $this->command?->line(
-            '  Artes (flexível): códigos sugeridos INEP — '
-            . implode(', ', array_map('strval', AmeliaRodriguesBaAtividadesComplementaresFundamentalData::catalogoArtesInep()))
+            '  Artes (flexível, catálogo INEP): '
+            .implode(', ', array_map('strval', AmeliaRodriguesBaAtividadesComplementaresFundamentalData::catalogoArtesInep()))
         );
         $this->command?->line(
-            '  Esportes (flexível): códigos sugeridos INEP — '
-            . implode(', ', array_map('strval', AmeliaRodriguesBaAtividadesComplementaresFundamentalData::catalogoEsportesInep()))
+            '  Esportes (flexível, catálogo INEP): '
+            .implode(', ', array_map('strval', AmeliaRodriguesBaAtividadesComplementaresFundamentalData::catalogoEsportesInep()))
         );
     }
 }

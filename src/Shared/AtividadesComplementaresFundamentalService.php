@@ -23,6 +23,7 @@ final class AtividadesComplementaresFundamentalService
      * @param  list<int>  $atividadesObrigatorias  códigos INEP (ex.: 31016, 31001)
      * @param  array<int, array{artes?: int, esportes?: int}>  $flexiveisPorEscola
      * @param  list<string>  $nomesCursoFundamental  aliases do curso EF na instituição
+     * @param  bool  $conjuntoFechadoRede  se true, grava só obrigatórias + flexíveis válidas INEP (remove legado/incorretas)
      */
     public function aplicar(
         array $instituicaoIds,
@@ -30,8 +31,16 @@ final class AtividadesComplementaresFundamentalService
         array $flexiveisPorEscola = [],
         array $nomesCursoFundamental = [],
         ?int $anoLetivo = null,
+        bool $conjuntoFechadoRede = true,
     ): int {
         if ($instituicaoIds === []) {
+            return 0;
+        }
+
+        $obrigatorias = AtividadesComplementaresInepCodigos::sanitizar($atividadesObrigatorias);
+        if ($obrigatorias === []) {
+            $this->command?->error('[AtividadesComplementaresFundamental] Nenhuma atividade obrigatória válida no catálogo INEP.');
+
             return 0;
         }
 
@@ -55,20 +64,40 @@ final class AtividadesComplementaresFundamentalService
             ->get(['cod_turma', 'ref_ref_cod_escola', 'tipo_atendimento', 'atividades_complementares', 'nm_turma']);
 
         $atualizadas = 0;
+        $removidasLegado = 0;
 
         foreach ($turmas as $turma) {
             $codEscola = (int) $turma->ref_ref_cod_escola;
             $flex = $flexiveisPorEscola[$codEscola] ?? [];
 
-            $atividades = $this->montarAtividadesTurma(
-                $turma->atividades_complementares,
-                $atividadesObrigatorias,
-                $flex['artes'] ?? null,
-                $flex['esportes'] ?? null,
-            );
+            try {
+                $atividades = $this->montarAtividadesTurma(
+                    $turma->atividades_complementares,
+                    $obrigatorias,
+                    $flex['artes'] ?? null,
+                    $flex['esportes'] ?? null,
+                    $conjuntoFechadoRede,
+                );
+            } catch (\InvalidArgumentException $e) {
+                $this->command?->warn(sprintf(
+                    '[AtividadesComplementaresFundamental] Turma %s (escola %d): %s',
+                    $turma->nm_turma ?? $turma->cod_turma,
+                    $codEscola,
+                    $e->getMessage()
+                ));
+
+                continue;
+            }
 
             if ($atividades === null) {
                 continue;
+            }
+
+            $existentes = AtividadesComplementaresInepCodigos::sanitizar(
+                transformStringFromDBInArray($turma->atividades_complementares) ?? []
+            );
+            if (count($existentes) > count($atividades)) {
+                $removidasLegado++;
             }
 
             $tipos = $this->montarTiposAtendimento($turma->tipo_atendimento);
@@ -84,10 +113,25 @@ final class AtividadesComplementaresFundamentalService
         }
 
         $this->command?->info(sprintf(
-            '[AtividadesComplementaresFundamental] %d turma(s) EF (ano %d) com AC obrigatórias da rede.',
+            '[AtividadesComplementaresFundamental] %d turma(s) EF (ano %d) com AC INEP da rede (%s).',
             $atualizadas,
-            $ano
+            $ano,
+            implode(', ', array_map('strval', $obrigatorias))
         ));
+
+        if ($removidasLegado > 0) {
+            $this->command?->line(sprintf(
+                '  %d turma(s) tiveram códigos inválidos ou legados removidos (ex.: 31002 → 31016).',
+                $removidasLegado
+            ));
+        }
+
+        if ($flexiveisPorEscola === []) {
+            $this->command?->warn(
+                '  Artes e Esportes flexíveis não configurados por escola — turmas ficam só com Acompanhamento Pedagógico (Linguagens + Matemática). '
+                .'Preencha atividadesFlexiveisPorEscola() para completar as 4 AC.'
+            );
+        }
 
         return $atualizadas;
     }
@@ -100,35 +144,45 @@ final class AtividadesComplementaresFundamentalService
         array $obrigatorias,
         ?int $artes,
         ?int $esportes,
+        bool $conjuntoFechadoRede,
     ): ?array {
-        $existentes = transformStringFromDBInArray($atividadesAtuais) ?? [];
-        $existentes = array_map('intval', $existentes);
-
-        $novas = array_values(array_unique(array_merge(
-            $obrigatorias,
-            $artes !== null ? [$artes] : [],
-            $esportes !== null ? [$esportes] : [],
-            $existentes,
-        )));
-
-        if (count($novas) > 6) {
-            $prioridade = array_values(array_unique(array_merge(
+        if ($conjuntoFechadoRede) {
+            $novas = AtividadesComplementaresInepCodigos::montarConjuntoRede(
                 $obrigatorias,
-                $artes !== null ? [$artes] : [],
-                $esportes !== null ? [$esportes] : [],
-            )));
-            $restante = array_values(array_diff($existentes, $prioridade));
-            $novas = array_slice(array_merge($prioridade, $restante), 0, 6);
-            $this->command?->warn(
-                '[AtividadesComplementaresFundamental] Turma com mais de 6 AC; mantidas obrigatórias + flexíveis e truncado.'
+                $artes,
+                $esportes,
             );
+        } else {
+            $existentes = AtividadesComplementaresInepCodigos::sanitizar(
+                transformStringFromDBInArray($atividadesAtuais) ?? []
+            );
+
+            $novas = array_values(array_unique(array_merge(
+                $obrigatorias,
+                $artes !== null ? [AtividadesComplementaresInepCodigos::normalizar($artes)] : [],
+                $esportes !== null ? [AtividadesComplementaresInepCodigos::normalizar($esportes)] : [],
+                $existentes,
+            )));
+
+            if (count($novas) > 6) {
+                $prioridade = AtividadesComplementaresInepCodigos::montarConjuntoRede(
+                    $obrigatorias,
+                    $artes,
+                    $esportes,
+                );
+                $restante = array_values(array_diff($existentes, $prioridade));
+                $novas = array_slice(array_merge($prioridade, $restante), 0, 6);
+                $this->command?->warn(
+                    '[AtividadesComplementaresFundamental] Turma com mais de 6 AC; mantidas obrigatórias + flexíveis e truncado.'
+                );
+            }
+
+            sort($novas);
         }
 
-        sort($novas);
-
-        if ($novas === []) {
-            return null;
-        }
+        $existentes = AtividadesComplementaresInepCodigos::sanitizar(
+            transformStringFromDBInArray($atividadesAtuais) ?? []
+        );
 
         if ($novas === $existentes) {
             return null;
