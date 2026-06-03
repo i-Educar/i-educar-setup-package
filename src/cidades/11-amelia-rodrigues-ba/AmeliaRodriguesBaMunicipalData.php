@@ -43,6 +43,9 @@ final class AmeliaRodriguesBaMunicipalData
     /** Anos letivos garantidos na continuidade (encerramento + realinhamento de matrículas). */
     public const ANOS_LETIVOS_CONTINUIDADE = [2024, 2025, self::ANO_VIGENTE];
 
+    /** Anos em que turmas EF recebem correção de atividades complementares INEP. */
+    public const ANOS_ATIVIDADES_COMPLEMENTARES_EF = [2025, self::ANO_VIGENTE];
+
     /**
      * Atividades complementares EF (Educacenso): ver {@see AmeliaRodriguesBaAtividadesComplementaresFundamentalData}.
      * Obrigatórias na rede: Linguagem (31016) e Matemática (31001). Artes e Esportes por escola.

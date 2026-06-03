@@ -42,8 +42,12 @@ final class AmeliaRodriguesBaAtividadesComplementaresFundamentalSeeder extends S
             instituicaoIds: $instituicoes,
             atividadesObrigatorias: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesObrigatoriasRede(),
             flexiveisPorEscola: $flexiveis,
-            anoLetivo: AmeliaRodriguesBaMunicipalData::ANO_TRIMESTRES,
             conjuntoFechadoRede: true,
+            anosLetivos: AmeliaRodriguesBaMunicipalData::ANOS_ATIVIDADES_COMPLEMENTARES_EF,
+        );
+
+        $this->command?->line(
+            '  Reaplicar em produção corrige códigos legados no banco (ex.: 31002→31016) e remove inválidos das turmas já existentes.'
         );
 
         $this->command?->line('  Obrigatórias INEP: '.AmeliaRodriguesBaAtividadesComplementaresFundamentalData::ROTULO_LINGUAGEM

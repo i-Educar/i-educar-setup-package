@@ -84,6 +84,30 @@ final class AtividadesComplementaresInepCodigos
     }
 
     /**
+     * Verifica se o array gravado na turma difere do conjunto alvo (códigos legados, inválidos ou ordem).
+     *
+     * Ex.: banco com 31002 não regrava se comparar só o sanitizado — aqui detecta a diferença literal.
+     *
+     * @param  list<int>  $gravadoEmBanco
+     * @param  list<int>  $alvo
+     */
+    public static function registroPrecisaRegravacao(array $gravadoEmBanco, array $alvo): bool
+    {
+        $bruto = array_values(array_unique(array_map('intval', $gravadoEmBanco)));
+        $sanitizadoBruto = self::sanitizar($bruto);
+        $alvoSanitizado = self::sanitizar($alvo);
+
+        if ($alvoSanitizado !== $sanitizadoBruto) {
+            return true;
+        }
+
+        $brutoOrdenado = $bruto;
+        sort($brutoOrdenado);
+
+        return $brutoOrdenado !== $sanitizadoBruto;
+    }
+
+    /**
      * Grupo INEP para escolha de Artes ou Esporte na política municipal (4 AC).
      */
     public static function grupo(int $codigo): string

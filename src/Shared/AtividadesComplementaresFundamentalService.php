@@ -24,6 +24,8 @@ final class AtividadesComplementaresFundamentalService
      * @param  array<int, array{artes?: int, esportes?: int}>  $flexiveisPorEscola
      * @param  list<string>  $nomesCursoFundamental  aliases do curso EF na instituição
      * @param  bool  $conjuntoFechadoRede  se true, grava só obrigatórias + flexíveis válidas INEP (remove legado/incorretas)
+     * @param  int|null  $anoLetivo  um ano (ignorado se $anosLetivos informado)
+     * @param  list<int>|null  $anosLetivos  vários anos (ex.: 2025 e 2026) para corrigir legado já gravado
      */
     public function aplicar(
         array $instituicaoIds,
@@ -32,6 +34,7 @@ final class AtividadesComplementaresFundamentalService
         array $nomesCursoFundamental = [],
         ?int $anoLetivo = null,
         bool $conjuntoFechadoRede = true,
+        ?array $anosLetivos = null,
     ): int {
         if ($instituicaoIds === []) {
             return 0;
@@ -48,11 +51,13 @@ final class AtividadesComplementaresFundamentalService
             ? $nomesCursoFundamental
             : [CursosBnccMetadados::CURSO_FUNDAMENTAL, 'Ensino Fundamental', 'Ensino fundamental'];
 
-        $ano = $anoLetivo ?? (int) date('Y');
+        $anos = $anosLetivos !== null && $anosLetivos !== []
+            ? array_values(array_unique(array_map('intval', $anosLetivos)))
+            : [$anoLetivo ?? (int) date('Y')];
 
         $turmas = LegacySchoolClass::query()
             ->where('ativo', 1)
-            ->where('ano', $ano)
+            ->whereIn('ano', $anos)
             ->whereHas('school', fn ($q) => $q->whereIn('ref_cod_instituicao', $instituicaoIds)->where('ativo', 1))
             ->whereHas('course', function ($q) use ($nomesCurso) {
                 $q->where('ativo', 1)->where(function ($sub) use ($nomesCurso) {
@@ -89,33 +94,53 @@ final class AtividadesComplementaresFundamentalService
                 continue;
             }
 
-            if ($atividades === null) {
+            $tipos = $this->montarTiposAtendimento($turma->tipo_atendimento);
+            $tiposAtuais = array_map('intval', transformStringFromDBInArray($turma->tipo_atendimento) ?? []);
+            sort($tiposAtuais);
+            $tiposOrdenados = $tipos;
+            sort($tiposOrdenados);
+            $tiposAlterados = $tiposAtuais !== $tiposOrdenados;
+
+            if ($atividades === null && !$tiposAlterados) {
                 continue;
             }
 
-            $existentes = AtividadesComplementaresInepCodigos::sanitizar(
-                transformStringFromDBInArray($turma->atividades_complementares) ?? []
+            $gravadoBruto = array_map('intval', transformStringFromDBInArray($turma->atividades_complementares) ?? []);
+            $alvo = $atividades ?? AtividadesComplementaresInepCodigos::montarConjuntoRede(
+                $obrigatorias,
+                $flex['artes'] ?? null,
+                $flex['esportes'] ?? null,
             );
-            if (count($existentes) > count($atividades)) {
+
+            if (
+                $atividades !== null
+                && AtividadesComplementaresInepCodigos::registroPrecisaRegravacao($gravadoBruto, $alvo)
+            ) {
                 $removidasLegado++;
             }
 
-            $tipos = $this->montarTiposAtendimento($turma->tipo_atendimento);
+            if (
+                $atividades === null
+                && $tiposAlterados
+                && !AtividadesComplementaresInepCodigos::registroPrecisaRegravacao($gravadoBruto, $alvo)
+            ) {
+                $alvo = AtividadesComplementaresInepCodigos::sanitizar($gravadoBruto);
+            }
 
             DB::table('pmieducar.turma')
                 ->where('cod_turma', $turma->cod_turma)
                 ->update([
                     'tipo_atendimento' => transformDBArrayInString($tipos),
-                    'atividades_complementares' => transformDBArrayInString($atividades),
+                    'atividades_complementares' => transformDBArrayInString($alvo),
                 ]);
 
             $atualizadas++;
         }
 
         $this->command?->info(sprintf(
-            '[AtividadesComplementaresFundamental] %d turma(s) EF (ano %d) com AC INEP da rede (%s).',
+            '[AtividadesComplementaresFundamental] %d turma(s) EF (ano(s) %s) com AC INEP da rede (%s).',
             $atualizadas,
-            $ano,
+            implode(', ', array_map('strval', $anos)),
             implode(', ', array_map('strval', $obrigatorias))
         ));
 
@@ -180,11 +205,9 @@ final class AtividadesComplementaresFundamentalService
             sort($novas);
         }
 
-        $existentes = AtividadesComplementaresInepCodigos::sanitizar(
-            transformStringFromDBInArray($atividadesAtuais) ?? []
-        );
+        $gravadoBruto = array_map('intval', transformStringFromDBInArray($atividadesAtuais) ?? []);
 
-        if ($novas === $existentes) {
+        if (!AtividadesComplementaresInepCodigos::registroPrecisaRegravacao($gravadoBruto, $novas)) {
             return null;
         }
 
