@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace iEducar\Packages\BuritiSetup\Database\Seeders\Setup;
+
+use App\Models\LegacyInstitution;
+use iEducar\Packages\BuritiSetup\AmeliaRodriguesBa\AmeliaRodriguesBaAtividadesComplementaresFundamentalData;
+use iEducar\Packages\BuritiSetup\AmeliaRodriguesBa\AmeliaRodriguesBaMunicipalData;
+use iEducar\Packages\BuritiSetup\Shared\AtividadesComplementaresFundamentalService;
+use Illuminate\Database\Seeder;
+
+/**
+ * Atividades complementares do Ensino Fundamental — Amélia Rodrigues/BA.
+ *
+ * Rede (obrigatório em todas as turmas EF): Linguagem (31016) e Matemática (31001).
+ * Artes e Esportes: opcionais por escola em {@see AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesFlexiveisPorEscola()}.
+ *
+ * Execução: `php artisan ieducar:setup amelia-rodrigues-ba` ou seeder isolado.
+ */
+final class AmeliaRodriguesBaAtividadesComplementaresFundamentalSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $envId = env('IEDUCAR_SETUP_INSTITUICAO_ID');
+        $instituicoes = ($envId !== null && $envId !== '')
+            ? [(int) $envId]
+            : LegacyInstitution::query()->pluck('cod_instituicao')->map(fn ($v) => (int) $v)->all();
+
+        if ($instituicoes === []) {
+            $this->command?->warn('[AmeliaRodriguesBaAtividadesComplementaresFundamentalSeeder] Nenhuma instituição.');
+
+            return;
+        }
+
+        (new AtividadesComplementaresFundamentalService($this->command))->aplicar(
+            instituicaoIds: $instituicoes,
+            atividadesObrigatorias: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesObrigatoriasRede(),
+            flexiveisPorEscola: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesFlexiveisPorEscola(),
+            anoLetivo: AmeliaRodriguesBaMunicipalData::ANO_TRIMESTRES,
+        );
+
+        $this->command?->line(
+            '  Artes (flexível): códigos sugeridos INEP — '
+            . implode(', ', array_map('strval', AmeliaRodriguesBaAtividadesComplementaresFundamentalData::catalogoArtesInep()))
+        );
+        $this->command?->line(
+            '  Esportes (flexível): códigos sugeridos INEP — '
+            . implode(', ', array_map('strval', AmeliaRodriguesBaAtividadesComplementaresFundamentalData::catalogoEsportesInep()))
+        );
+    }
+}

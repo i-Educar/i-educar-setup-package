@@ -34,8 +34,19 @@ final class AmeliaRodriguesBaMunicipalData
     /** Máx. 50 caracteres (coluna legada `modules.regra_avaliacao.nome`). */
     public const NOME_REGRA_AVALIACAO = 'Amelia Rodrigues/BA: média 5,0 3 unid letivas';
 
+    /** Ano letivo em andamento (matrícula nova / turmas vigentes). */
+    public const ANO_VIGENTE = 2026;
+
     /** Ano letivo para aplicar o calendário oficial de trimestres. */
-    public const ANO_TRIMESTRES = 2026;
+    public const ANO_TRIMESTRES = self::ANO_VIGENTE;
+
+    /** Anos letivos garantidos na continuidade (encerramento + realinhamento de matrículas). */
+    public const ANOS_LETIVOS_CONTINUIDADE = [2024, 2025, self::ANO_VIGENTE];
+
+    /**
+     * Atividades complementares EF (Educacenso): ver {@see AmeliaRodriguesBaAtividadesComplementaresFundamentalData}.
+     * Obrigatórias na rede: Linguagem (31016) e Matemática (31001). Artes e Esportes por escola.
+     */
 
     /**
      * Texto normativo da estrutura pedagógica (rodapé institucional / históricos).

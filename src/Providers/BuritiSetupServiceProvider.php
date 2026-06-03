@@ -4,6 +4,7 @@ namespace iEducar\Packages\BuritiSetup\Providers;
 
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarAcessos;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarCadastroMetadados;
+use iEducar\Packages\BuritiSetup\Console\Commands\IeducarContinuidadeLetiva;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarEnsinoMedio;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarInfantilPadrao;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarMatriculas;
@@ -34,6 +35,7 @@ class BuritiSetupServiceProvider extends ServiceProvider
                 IeducarCadastroMetadados::class,
                 IeducarSequenciaEnturmacaoRevisar::class,
                 IeducarEnsinoMedio::class,
+                IeducarContinuidadeLetiva::class,
             ]);
         }
     }

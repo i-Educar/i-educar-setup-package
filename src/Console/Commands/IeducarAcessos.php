@@ -3,6 +3,7 @@
 namespace iEducar\Packages\BuritiSetup\Console\Commands;
 
 use Database\Seeders\PerfisUsuariosMunicipioSeeder;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\AmeliaRodriguesBaSecretariaEscolarUsersSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\AmeliaRodriguesBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\CentralBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\FormosaDoRioPretoBaSmeApoioUsersSeeder;
@@ -118,6 +119,7 @@ final class IeducarAcessos extends Command
             ],
             'amelia-rodrigues-ba' => [
                 AmeliaRodriguesBaSmeApoioUsersSeeder::class,
+                AmeliaRodriguesBaSecretariaEscolarUsersSeeder::class,
             ],
             default => [],
         };
