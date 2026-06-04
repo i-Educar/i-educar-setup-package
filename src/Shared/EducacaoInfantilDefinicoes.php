@@ -151,17 +151,22 @@ final class EducacaoInfantilDefinicoes
      */
     public static function metadadosPorNomeSerie(string $nomeSerie, ?string $padraoInfantil = null): ?array
     {
-        $nome = trim($nomeSerie);
+        $nome = SerieMetadadosCatalogo::normalizarNomeSerie($nomeSerie);
         $padrao = EducacaoInfantilSetupPadrao::resolve($padraoInfantil ?? EducacaoInfantilSetupPadrao::PADRAO);
 
         foreach (self::series($padrao) as $def) {
-            if ($def['nm_serie'] === $nome) {
+            if (mb_strtolower($def['nm_serie']) === mb_strtolower($nome)) {
                 return self::completarMetadadosSerie($def);
             }
         }
 
+        $numeroGrupo = self::numeroGrupoDeNomeSerie($nome);
+        if ($numeroGrupo !== null) {
+            return self::metadadosPorNomeSerie(self::nomeSerieGrupo($numeroGrupo), $padrao);
+        }
+
         foreach (CursosBnccMetadados::seriesBnccInfantil() as $def) {
-            if ($def['nm_serie'] === $nome) {
+            if (mb_strtolower($def['nm_serie']) === mb_strtolower($nome)) {
                 return self::completarMetadadosSerie($def);
             }
         }

@@ -114,25 +114,24 @@ final class ContinuidadeLetivaMunicipalService
                 $padraoInfantil
             );
 
-            foreach ([$anoVigente - 1, $anoVigente] as $anoMeta) {
-                if (!in_array($anoMeta, $anosLetivos, true)) {
-                    continue;
-                }
-                (new CadastroEscolarMetadadosService($this->command))->aplicar(
-                    instituicaoIds: $instituicaoIds,
-                    padraoInfantil: $padraoInfantil,
-                    anoLetivo: $anoMeta,
-                    dryRun: false,
-                    aplicarInfantil: false,
-                );
-            }
-
             if ($gerarTurmasAnosAnteriores) {
                 $anosTurmas = array_values(array_filter(
                     $anosLetivos,
                     fn (int $a) => $a >= $anoVigente - 1 && $a <= $anoVigente
                 ));
                 $resultado->turmasGeradas = $this->gerarTurmas($anosTurmas);
+            }
+
+            foreach ([$anoVigente - 1, $anoVigente] as $anoMeta) {
+                if (!in_array($anoMeta, $anosLetivos, true)) {
+                    continue;
+                }
+                (new CadastroEscolarMetadadosService($this->command))->aplicarIdadesReferenciaAnoVigente(
+                    instituicaoIds: $instituicaoIds,
+                    padraoInfantil: $padraoInfantil,
+                    anoLetivo: $anoMeta,
+                    dryRun: false,
+                );
             }
         }
 

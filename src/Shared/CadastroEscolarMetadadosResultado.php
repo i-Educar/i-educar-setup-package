@@ -18,6 +18,24 @@ final class CadastroEscolarMetadadosResultado
 
     public int $anosLetivosEscolaGarantidos = 0;
 
+    public int $seriesSemCatalogo = 0;
+
+    /** @var list<string> */
+    public array $nomesSeriesSemCatalogo = [];
+
     /** @var list<string> */
     public array $avisos = [];
+
+    public function consolidarAvisos(): void
+    {
+        if ($this->seriesSemCatalogo > 0) {
+            $this->avisos[] = sprintf(
+                '%d série(s) sem metadados no catálogo (idade/Educacenso).',
+                $this->seriesSemCatalogo
+            );
+            foreach ($this->nomesSeriesSemCatalogo as $linha) {
+                $this->avisos[] = '  · '.$linha;
+            }
+        }
+    }
 }

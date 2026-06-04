@@ -16,7 +16,10 @@ use Illuminate\Database\Seeder;
  * Rede (obrigatório em todas as turmas EF): Linguagem (31016) e Matemática (31001).
  * Artes e Esportes: opcionais por escola em {@see AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesFlexiveisPorEscola()}.
  *
- * Execução: `php artisan ieducar:setup amelia-rodrigues-ba` ou seeder isolado.
+ * Grava INEP nas turmas EF existentes (não cria turmas). A preparação de curso/regra roda antes, em
+ * {@see AmeliaRodriguesBaAtividadesComplementaresPreparacaoSeeder}.
+ *
+ * Execução: `php artisan ieducar:setup amelia-rodrigues-ba` ou `ieducar:atividades-complementares-ef`.
  */
 final class AmeliaRodriguesBaAtividadesComplementaresFundamentalSeeder extends Seeder
 {
@@ -38,7 +41,7 @@ final class AmeliaRodriguesBaAtividadesComplementaresFundamentalSeeder extends S
             AmeliaRodriguesBaAtividadesComplementaresFundamentalData::validarFlexiveisEscola($flex, (int) $codEscola);
         }
 
-        (new AtividadesComplementaresFundamentalService($this->command))->aplicar(
+        (new AtividadesComplementaresFundamentalService($this->command))->aplicarNasTurmas(
             instituicaoIds: $instituicoes,
             atividadesObrigatorias: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesObrigatoriasRede(),
             flexiveisPorEscola: $flexiveis,

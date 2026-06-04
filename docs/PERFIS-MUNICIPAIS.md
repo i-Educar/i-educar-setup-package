@@ -20,7 +20,7 @@ Documentação completa dos comandos: [`COMANDOS-ARTISAN.md`](COMANDOS-ARTISAN.m
 | `tanquinho-ba` | Tanquinho (BA) | `TanquinhoBaSetupSeeder` |
 | `taperoa-ba` | Taperoá (BA) | `TaperoaBaSetupSeeder` |
 | `jaguaripe-ba` | Jaguaripe (BA) | `JaguaripeBaSetupSeeder` |
-| `amelia-rodrigues-ba` | Amélia Rodrigues (BA) | `AmeliaRodriguesBaSetupSeeder` |
+| `amelia-rodrigues-ba` | Amélia Rodrigues (BA) | `AmeliaRodriguesBaSetupSeeder` (ver fluxo abaixo) |
 | `milagres-ba` | Milagres (BA) | `MilagresBaSetupSeeder` |
 | `muniz-ferreira-ba` | Muniz Ferreira (BA) | `MunizFerreiraBaSetupSeeder` |
 
@@ -52,6 +52,20 @@ Depende do município, em geral:
 - **Itaparica/BA**: importação de escolas via CSV em `database/seeders/Setup/data/itaparica-ba-escolas.csv` e rotinas AEE/turmas quando aplicável.
 - **Saubara/BA**: infantil 5 grupos, trimestres S/A/T/I, CSV, AEE (ver `SaubaraBaSetupSeeder`).
 - Chamadas a seeders do app, por exemplo `Database\Seeders\PerfisUsuariosMunicipioSeeder` (perfis de usuário e menus).
+
+## Fluxo `amelia-rodrigues-ba` (resumo)
+
+Ordem no `AmeliaRodriguesBaSetupSeeder`:
+
+1. Identidade institucional, regra quantitativa (média 5,0), trimestres 2026.
+2. CSV de escolas + pipeline municipal (`ConfiguracaoEscolarSeeder`, infantil, metadados, calendário).
+3. **AC EF — preparação** (curso/vínculos/regra INEP, **sem turmas**).
+4. Continuidade letiva (anos 2024–2026, sequência, turmas).
+5. Deficiências/transtornos INEP.
+6. **AC EF — turmas** (códigos 31016/31001 + flexíveis por escola).
+7. Usuários SME Apoio e Secretaria Escolar.
+
+Comandos em produção: [`COMANDOS-ARTISAN.md`](COMANDOS-ARTISAN.md) (`ieducar:continuidade-letiva`, `ieducar:idades-referencia`, `ieducar:atividades-complementares-ef`).
 
 ## Educação Infantil no setup
 

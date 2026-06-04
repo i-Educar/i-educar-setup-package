@@ -2,10 +2,12 @@
 
 namespace iEducar\Packages\BuritiSetup\Providers;
 
+use iEducar\Packages\BuritiSetup\Console\Commands\IeducarAtividadesComplementaresFundamental;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarAcessos;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarCadastroMetadados;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarContinuidadeLetiva;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarEnsinoMedio;
+use iEducar\Packages\BuritiSetup\Console\Commands\IeducarIdadesReferencia;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarInfantilPadrao;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarMatriculas;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarSequenciaEnturmacao;
@@ -36,6 +38,8 @@ class BuritiSetupServiceProvider extends ServiceProvider
                 IeducarSequenciaEnturmacaoRevisar::class,
                 IeducarEnsinoMedio::class,
                 IeducarContinuidadeLetiva::class,
+                IeducarIdadesReferencia::class,
+                IeducarAtividadesComplementaresFundamental::class,
             ]);
         }
     }

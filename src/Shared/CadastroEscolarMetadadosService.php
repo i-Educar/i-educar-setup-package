@@ -21,9 +21,33 @@ final class CadastroEscolarMetadadosService
 {
     private const USUARIO_CAD = 1;
 
+    private const MAX_AVISOS_SERIES_SEM_CATALOGO = 25;
+
     public function __construct(
         private readonly ?Command $artisan = null,
     ) {}
+
+    /**
+     * Idades de referência e etapa Educacenso nas turmas do ano vigente (sem reconfigurar infantil).
+     *
+     * @param  array<int>  $instituicaoIds
+     */
+    public function aplicarIdadesReferenciaAnoVigente(
+        array $instituicaoIds,
+        string $padraoInfantil,
+        int $anoLetivo,
+        bool $dryRun = false,
+        ?array $gruposMec = null,
+    ): CadastroEscolarMetadadosResultado {
+        return $this->aplicar(
+            instituicaoIds: $instituicaoIds,
+            padraoInfantil: $padraoInfantil,
+            anoLetivo: $anoLetivo,
+            dryRun: $dryRun,
+            aplicarInfantil: false,
+            gruposMec: $gruposMec,
+        );
+    }
 
     /**
      * @param  array<int>  $instituicaoIds
@@ -57,6 +81,8 @@ final class CadastroEscolarMetadadosService
             $this->enriquecerVinculosEscola($instituicaoId, $anoLetivo, $resultado, $dryRun, $gruposMec);
             $this->enriquecerTurmasAno($instituicaoId, $anoLetivo, $padraoInfantil, $resultado, $dryRun, $gruposMec);
         }
+
+        $resultado->consolidarAvisos();
 
         return $resultado;
     }
@@ -125,6 +151,16 @@ final class CadastroEscolarMetadadosService
 
             $meta = SerieMetadadosCatalogo::resolver($grade->nm_serie, $padraoInfantil, $grupo);
             if ($meta === null) {
+                $r->seriesSemCatalogo++;
+                if (count($r->nomesSeriesSemCatalogo) < self::MAX_AVISOS_SERIES_SEM_CATALOGO) {
+                    $r->nomesSeriesSemCatalogo[] = sprintf(
+                        '«%s» (curso «%s», cod_serie=%d)',
+                        $grade->nm_serie,
+                        $curso->nm_curso,
+                        $grade->cod_serie
+                    );
+                }
+
                 continue;
             }
 
@@ -137,11 +173,38 @@ final class CadastroEscolarMetadadosService
                 $meta
             );
 
+            if (!$this->seriePrecisaAtualizacao($grade, $payload)) {
+                continue;
+            }
+
             if (!$dryRun) {
                 $grade->update($payload);
             }
             $r->seriesAtualizadas++;
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function seriePrecisaAtualizacao(LegacyGrade $grade, array $payload): bool
+    {
+        foreach ($payload as $coluna => $valorAlvo) {
+            $atual = $grade->getAttribute($coluna);
+            if (is_numeric($valorAlvo) && is_numeric($atual)) {
+                if ((int) $atual !== (int) $valorAlvo) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            if ((string) ($atual ?? '') !== (string) $valorAlvo) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -269,23 +332,37 @@ final class CadastroEscolarMetadadosService
                 }
             }
 
-            $etapa = $grade->etapa_educacenso;
-            if ($etapa === null || $etapa === 0) {
-                $grupoTurma = $curso !== null ? CursoGrupoMec::grupoPorNomeCurso($curso->nm_curso) : null;
-                $meta = SerieMetadadosCatalogo::resolver($grade->nm_serie, $padraoInfantil, $grupoTurma);
-                $etapa = $meta !== null ? ($meta['etapa_educacenso'] ?? null) : null;
+            $grupoTurma = $curso !== null ? CursoGrupoMec::grupoPorNomeCurso($curso->nm_curso) : null;
+            $meta = SerieMetadadosCatalogo::resolver($grade->nm_serie, $padraoInfantil, $grupoTurma);
+            $etapaAlvo = $this->etapaEducacensoAlvo($grade, $meta);
+            if ($etapaAlvo === null) {
+                continue;
             }
 
-            if ($etapa === null) {
+            if ((int) $turma->etapa_educacenso === $etapaAlvo) {
                 continue;
             }
 
             if (!$dryRun) {
                 LegacySchoolClass::query()->where('cod_turma', $turma->cod_turma)->update([
-                    'etapa_educacenso' => $etapa,
+                    'etapa_educacenso' => $etapaAlvo,
                 ]);
             }
             $r->turmasAtualizadas++;
         }
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $meta
+     */
+    private function etapaEducacensoAlvo(LegacyGrade $grade, ?array $meta): ?int
+    {
+        if ($meta !== null && isset($meta['etapa_educacenso'])) {
+            return (int) $meta['etapa_educacenso'];
+        }
+
+        $etapaSerie = (int) ($grade->etapa_educacenso ?? 0);
+
+        return $etapaSerie > 0 ? $etapaSerie : null;
     }
 }

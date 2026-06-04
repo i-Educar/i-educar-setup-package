@@ -68,6 +68,8 @@ class AmeliaRodriguesBaSetupSeeder extends Seeder
 
         $this->aplicarDatasTrimestresCalendarioMunicipal($instituicoes->map(fn ($v) => (int) $v)->values()->all());
 
+        $this->call(AmeliaRodriguesBaAtividadesComplementaresPreparacaoSeeder::class);
+
         $this->call(AmeliaRodriguesBaContinuidadeLetivaSeeder::class);
 
         $this->call(AmeliaRodriguesBaDeficienciaEducacensoSeeder::class);
@@ -76,7 +78,7 @@ class AmeliaRodriguesBaSetupSeeder extends Seeder
         $this->call(AmeliaRodriguesBaSmeApoioUsersSeeder::class);
         $this->call(AmeliaRodriguesBaSecretariaEscolarUsersSeeder::class);
 
-        $this->command?->info('Setup municipal Amélia Rodrigues/BA concluído (CSV, identidade, regra, trimestre, deficiências INEP, AC EF, SME Apoio, secretaria escolar).');
+        $this->command?->info('Setup municipal Amélia Rodrigues/BA concluído (CSV, identidade, regra, trimestre, AC EF preparação+ turmas, continuidade, deficiências INEP, SME Apoio, secretaria escolar).');
     }
 
     private function aplicarIdentidadeInstituicao(int $codInstituicao): void

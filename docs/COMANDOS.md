@@ -118,6 +118,42 @@ Detalhes: [`COMANDOS-ARTISAN.md`](COMANDOS-ARTISAN.md#ieducarensino-medio).
 
 ---
 
+## `ieducar:atividades-complementares-ef`
+
+Atividades complementares INEP no Ensino Fundamental (Amélia Rodrigues: `--perfil=amelia-rodrigues-ba`).
+
+```bash
+# Só preparação (curso + regra por série/ano) — sem turmas
+php artisan ieducar:atividades-complementares-ef --apenas-preparacao --force-production
+
+# Só turmas já existentes
+php artisan ieducar:atividades-complementares-ef --apenas-turmas --anos=2025,2026 --force-production
+```
+
+Detalhes: [`COMANDOS-ARTISAN.md`](COMANDOS-ARTISAN.md#ieducaratividades-complementares-ef).
+
+---
+
+## `ieducar:idades-referencia`
+
+Idade esperada nas séries e etapa Educacenso nas turmas do ano vigente.
+
+```bash
+php artisan ieducar:idades-referencia --ano=2026 --force-production
+```
+
+---
+
+## `ieducar:continuidade-letiva`
+
+Continuidade letiva (Censo/anos anteriores → matrícula no ano vigente).
+
+```bash
+php artisan ieducar:continuidade-letiva --ano-vigente=2026 --anos=2024,2025,2026 --force-production
+```
+
+---
+
 ## `ieducar:matriculas`
 
 Cria **matrículas fictícias** para testes: alunos, enturmações, notas por componente/etapa e faltas (geral ou por disciplina, conforme regra da turma).

@@ -81,6 +81,13 @@ class IeducarCadastroMetadados extends Command
             ]
         );
 
+        if ($resultado->seriesSemCatalogo > 0) {
+            $this->warn(sprintf(
+                '%d série(s) sem metadados no catálogo — ver avisos abaixo.',
+                $resultado->seriesSemCatalogo
+            ));
+        }
+
         foreach ($resultado->avisos as $aviso) {
             $this->warn($aviso);
         }

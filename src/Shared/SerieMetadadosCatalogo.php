@@ -53,7 +53,7 @@ final class SerieMetadadosCatalogo
      */
     public static function resolver(string $nomeSerie, ?string $padraoInfantil = null, ?string $grupoMec = null): ?array
     {
-        $nome = trim($nomeSerie);
+        $nome = self::normalizarNomeSerie($nomeSerie);
 
         if ($grupoMec === CursoGrupoMec::MEDIO) {
             $meta = self::buscarEm(CursosBnccMetadados::seriesEnsinoMedio(), $nome);
@@ -91,8 +91,10 @@ final class SerieMetadadosCatalogo
      */
     private static function buscarEm(array $definicoes, string $nome): ?array
     {
+        $nomeNorm = mb_strtolower($nome);
+
         foreach ($definicoes as $def) {
-            if ($def['nm_serie'] === $nome) {
+            if (mb_strtolower(self::normalizarNomeSerie($def['nm_serie'])) === $nomeNorm) {
                 return self::atributosGravacaoSerie($def);
             }
         }
@@ -100,9 +102,23 @@ final class SerieMetadadosCatalogo
         return null;
     }
 
+    /**
+     * Unifica variantes comuns («1 ANO», «1° ano», «1º ano»).
+     */
+    public static function normalizarNomeSerie(string $nomeSerie): string
+    {
+        $nome = trim(preg_replace('/\s+/u', ' ', $nomeSerie) ?? $nomeSerie);
+
+        if (preg_match('/^(\d+)\s*(?:º|°|o)?\s*ano$/ui', $nome, $m)) {
+            return $m[1].'º ano';
+        }
+
+        return $nome;
+    }
+
     private static function resolverPorNumeroAno(string $nome, ?string $grupoMec, ?string $padraoInfantil): ?array
     {
-        if (!preg_match('/^(\d+)º\s*ano$/u', $nome, $m)) {
+        if (!preg_match('/^(\d+)\s*(?:º|°|o)?\s*ano$/ui', $nome, $m)) {
             return null;
         }
 

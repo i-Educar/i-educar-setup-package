@@ -19,7 +19,28 @@ final class AtividadesComplementaresFundamentalService
     ) {}
 
     /**
-     * @param  list<int>  $instituicaoIds
+     * @param  array<int>  $instituicaoIds
+     * @param  list<int>  $anosLetivos
+     * @param  list<string>  $nomesCursoFundamental
+     */
+    public function aplicarPreparacaoCursoInep(
+        array $instituicaoIds,
+        array $anosLetivos,
+        array $nomesCursoFundamental = [],
+        bool $dryRun = false,
+    ): AtividadesComplementaresPreparacaoResultado {
+        return (new AtividadesComplementaresFundamentalPreparacaoService($this->command))->aplicar(
+            instituicaoIds: $instituicaoIds,
+            anosLetivos: $anosLetivos,
+            nomesCursoFundamental: $nomesCursoFundamental,
+            dryRun: $dryRun,
+        );
+    }
+
+    /**
+     * Grava códigos INEP e tipo de atendimento nas turmas EF existentes (não cria turmas).
+     *
+     * @param  array<int>  $instituicaoIds
      * @param  list<int>  $atividadesObrigatorias  códigos INEP (ex.: 31016, 31001)
      * @param  array<int, array{artes?: int, esportes?: int}>  $flexiveisPorEscola
      * @param  list<string>  $nomesCursoFundamental  aliases do curso EF na instituição
@@ -27,7 +48,7 @@ final class AtividadesComplementaresFundamentalService
      * @param  int|null  $anoLetivo  um ano (ignorado se $anosLetivos informado)
      * @param  list<int>|null  $anosLetivos  vários anos (ex.: 2025 e 2026) para corrigir legado já gravado
      */
-    public function aplicar(
+    public function aplicarNasTurmas(
         array $instituicaoIds,
         array $atividadesObrigatorias,
         array $flexiveisPorEscola = [],
@@ -159,6 +180,27 @@ final class AtividadesComplementaresFundamentalService
         }
 
         return $atualizadas;
+    }
+
+    /** @deprecated Use {@see aplicarNasTurmas()} */
+    public function aplicar(
+        array $instituicaoIds,
+        array $atividadesObrigatorias,
+        array $flexiveisPorEscola = [],
+        array $nomesCursoFundamental = [],
+        ?int $anoLetivo = null,
+        bool $conjuntoFechadoRede = true,
+        ?array $anosLetivos = null,
+    ): int {
+        return $this->aplicarNasTurmas(
+            $instituicaoIds,
+            $atividadesObrigatorias,
+            $flexiveisPorEscola,
+            $nomesCursoFundamental,
+            $anoLetivo,
+            $conjuntoFechadoRede,
+            $anosLetivos,
+        );
     }
 
     /**

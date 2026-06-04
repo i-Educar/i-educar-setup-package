@@ -17,6 +17,9 @@ Referência completa dos comandos registrados pelo pacote: assinaturas, argument
 | `ieducar:cadastro-metadados` | Idades, Educacenso e vínculos em rede já em uso | Bloqueado sem `--force-production` |
 | `ieducar:sequencia-enturmacao-revisar` | Sequência no curso adotado do padrão (MEC) | Bloqueado sem `--force-production` |
 | `ieducar:ensino-medio` | Séries, vínculos, disciplinas e sequência do **Ensino Médio** | Bloqueado sem `--force-production` |
+| `ieducar:continuidade-letiva` | Anos letivos, matrículas legadas, sequência e turmas (sem importar alunos) | Bloqueado sem `--force-production` |
+| `ieducar:idades-referencia` | Idade esperada nas séries e etapa Educacenso nas turmas do ano vigente | Bloqueado sem `--force-production` |
+| `ieducar:atividades-complementares-ef` | AC INEP no EF: preparação curso/regra e/ou turmas (não cria turmas) | Bloqueado sem `--force-production` |
 | `ieducar:matriculas` | Matrículas/notas/faltas de **teste** | Sem bloqueio automático — **não use em produção real** |
 
 Após instalar ou atualizar o pacote:
@@ -402,6 +405,112 @@ php artisan ieducar:ensino-medio --ano=2026 --force-production
 
 ---
 
+## `ieducar:continuidade-letiva`
+
+Prepara redes que migraram padrão de séries (ex.: infantil Berçário+G) para matricular no **ano vigente** após Censo/anos anteriores.
+
+1. Garante anos letivos nas escolas e nos vínculos `escola_curso` / `escola_serie`.
+2. Encerra matrículas **aprovadas** dos anos anteriores ao vigente.
+3. Realinha `ref_ref_cod_serie` de matrículas legadas ao padrão atual.
+4. Revisa sequência de enturmação (infantil + fundamental).
+5. Gera turmas (`GerarTurmasSeeder`) para anos vigente e anterior (opcional).
+6. Aplica idades/Educacenso (`ieducar:idades-referencia` internamente) **após** gerar turmas.
+
+### Assinatura
+
+```text
+php artisan ieducar:continuidade-letiva
+    {--ano-vigente=2026}
+    {--anos=2024,2025,2026}
+    {--infantil=}
+    {--sem-turmas}
+    {--dry-run}
+    {--force-production}
+```
+
+```bash
+php artisan ieducar:continuidade-letiva --ano-vigente=2026 --anos=2024,2025,2026 --force-production
+```
+
+---
+
+## `ieducar:idades-referencia`
+
+Preenche **idade inicial/final/ideal** em `pmieducar.serie` e **etapa Educacenso** nas turmas ativas do ano informado. Não cria turmas.
+
+```text
+php artisan ieducar:idades-referencia
+    {--infantil=}
+    {--ano=}
+    {--dry-run}
+    {--force-production}
+```
+
+| Opção | Descrição |
+|-------|-----------|
+| `--ano` | Ano vigente (padrão: `IEDUCAR_ANO_VIGENTE` ou ano corrente) |
+| `--infantil` | Padrão infantil para resolver metadados de séries G/Berçário |
+
+```bash
+php artisan ieducar:idades-referencia --ano=2026 --force-production
+```
+
+---
+
+## `ieducar:atividades-complementares-ef`
+
+Política INEP de **atividades complementares** no Ensino Fundamental (hoje com dados de **Amélia Rodrigues** via `--perfil=amelia-rodrigues-ba`).
+
+### Duas etapas (sem criar turmas na preparação)
+
+| Etapa | O que faz | Quando no setup Amélia |
+|-------|-----------|-------------------------|
+| **Preparação** | Curso EF, `escola_curso`, `escola_serie`, `modules.regra_avaliacao_serie_ano` nos anos configurados | **Antes** da continuidade letiva (`AmeliaRodriguesBaAtividadesComplementaresPreparacaoSeeder`) |
+| **Turmas** | `tipo_atendimento` escolarização + AC; códigos INEP 31016 + 31001 (+ Artes/Esporte por escola) | **Depois** de existirem turmas EF (`AmeliaRodriguesBaAtividadesComplementaresFundamentalSeeder`) |
+
+Obrigatórias na rede: **31016** (Linguagens) e **31001** (Matemática). Artes e Esportes: catálogo INEP em `AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesFlexiveisPorEscola()`.
+
+### Assinatura
+
+```text
+php artisan ieducar:atividades-complementares-ef
+    {--perfil=amelia-rodrigues-ba}
+    {--apenas-preparacao}
+    {--apenas-turmas}
+    {--anos=2025,2026}
+    {--dry-run}
+    {--force-production}
+```
+
+| Opção | Descrição |
+|-------|-----------|
+| `--apenas-preparacao` | Só curso/vínculos/regra — **sem** alterar turmas |
+| `--apenas-turmas` | Só turmas EF existentes (correção em produção) |
+| *(nenhuma das duas)* | Preparação + turmas (padrão do comando) |
+| `--anos` | Padrão Amélia: `2025,2026` (`ANOS_ATIVIDADES_COMPLEMENTARES_EF`) |
+
+### Produção (rede já em funcionamento)
+
+```bash
+# 1) Garantir curso EF e regra por série/ano (antes ou sem turmas)
+php artisan ieducar:atividades-complementares-ef --apenas-preparacao --force-production
+
+# 2) Após turmas EF existirem — gravar INEP e tipo de atendimento
+php artisan ieducar:atividades-complementares-ef --apenas-turmas --anos=2025,2026 --force-production
+
+# Ou as duas etapas de uma vez
+php artisan ieducar:atividades-complementares-ef --force-production
+```
+
+Seeders isolados:
+
+```bash
+php artisan db:seed --class="iEducar\Packages\BuritiSetup\Database\Seeders\Setup\AmeliaRodriguesBaAtividadesComplementaresPreparacaoSeeder" --force
+php artisan db:seed --class="iEducar\Packages\BuritiSetup\Database\Seeders\Setup\AmeliaRodriguesBaAtividadesComplementaresFundamentalSeeder" --force
+```
+
+---
+
 ## `ieducar:matriculas`
 
 Gera **dados fictícios** para homologação: alunos, enturmações, notas e faltas.
@@ -465,8 +574,10 @@ Atualize o pacote (**1.1.6+**), `composer dump-autoload -o` e `php artisan optim
 | Só usuários SME / perfis | `ieducar:acessos <slug>` |
 | Trocar 5 grupos ↔ BNCC com turmas em uso | `ieducar:infantil-padrao` |
 | Só sequência de enturmação | `ieducar:sequencia-enturmacao` |
-| Rede em uso: idades, Educacenso, vínculos | `ieducar:cadastro-metadados` |
+| Rede em uso: idades, Educacenso, vínculos | `ieducar:cadastro-metadados` ou `ieducar:idades-referencia` (ano vigente) |
 | Sequência alinhada ao padrão setup / MEC | `ieducar:sequencia-enturmacao-revisar` |
+| Continuidade Censo → matrícula no ano vigente | `ieducar:continuidade-letiva` |
+| AC INEP no EF (curso/regra, depois turmas) | `ieducar:atividades-complementares-ef` |
 | Popular ambiente de teste | `ieducar:matriculas` |
 
 ---
