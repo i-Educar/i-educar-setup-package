@@ -12,14 +12,17 @@ use Illuminate\Support\Facades\DB;
 /**
  * Usuários do perfil Secretaria Escolar — Operacional em Amélia Rodrigues/BA.
  *
- * Login e senha iniciais: CPF (somente dígitos). Troca de senha obrigatória no primeiro acesso.
- * Vínculo por escola em `pmieducar.escola_usuario` (nível escola).
+ * Fonte: planilha «REDE AMÉLIA RODRIGUES DADOS DOS GESTORES E TECNICOS.xlsx»
+ * ({@see AmeliaRodriguesBaSecretariaEscolarUsersData::USUARIOS}).
+ *
+ * - Novos: login e senha = CPF; `force_reset_password` no primeiro acesso.
+ * - Já existentes: atualiza pessoa/física/vínculos se divergir; não altera senha.
+ * - Várias escolas por CPF: acesso a todas as unidades em `pmieducar.escola_usuario`.
  *
  * Execução:
- * - `php artisan ieducar:acessos amelia-rodrigues-ba`
- * - ou `php artisan db:seed --class=iEducar\\Packages\\BuritiSetup\\Database\\Seeders\\Setup\\AmeliaRodriguesBaSecretariaEscolarUsersSeeder`
- *
- * Preencher pessoas e unidades em {@see AmeliaRodriguesBaSecretariaEscolarUsersData::USUARIOS}.
+ * - `php artisan ieducar:acessos amelia-rodrigues-ba --force-production` (SME Apoio + Secretaria Escolar)
+ * - `php artisan ieducar:secretaria-escolar-amelia --force-production` (somente este seeder)
+ * - `php artisan db:seed --class=iEducar\\Packages\\BuritiSetup\\Database\\Seeders\\Setup\\AmeliaRodriguesBaSecretariaEscolarUsersSeeder --force`
  */
 final class AmeliaRodriguesBaSecretariaEscolarUsersSeeder extends Seeder
 {
@@ -28,10 +31,7 @@ final class AmeliaRodriguesBaSecretariaEscolarUsersSeeder extends Seeder
         $usuarios = AmeliaRodriguesBaSecretariaEscolarUsersData::USUARIOS;
 
         if ($usuarios === []) {
-            $this->command?->warn(
-                '[AmeliaRodriguesBaSecretariaEscolarUsersSeeder] Nenhum usuário configurado. '
-                . 'Preencha AmeliaRodriguesBaSecretariaEscolarUsersData::USUARIOS e execute novamente.'
-            );
+            $this->command?->warn('[AmeliaRodriguesBaSecretariaEscolarUsersSeeder] Nenhum usuário configurado.');
 
             return;
         }
@@ -50,15 +50,16 @@ final class AmeliaRodriguesBaSecretariaEscolarUsersSeeder extends Seeder
         }
 
         $criados = 0;
+        $sincronizados = 0;
         $avisos = 0;
 
-        DB::transaction(function () use ($usuarios, $provisioner, $tipoUsuarioId, &$criados, &$avisos): void {
+        DB::transaction(function () use ($usuarios, $provisioner, $tipoUsuarioId, &$criados, &$sincronizados, &$avisos): void {
             foreach ($usuarios as $indice => $u) {
                 $escolaIds = $provisioner->resolverEscolaIds($u['escolas'] ?? []);
 
                 if ($escolaIds === []) {
                     $this->command?->warn(sprintf(
-                        '[AmeliaRodriguesBaSecretariaEscolarUsersSeeder] Item %d (%s): nenhuma escola resolvida — usuário ignorado.',
+                        '[AmeliaRodriguesBaSecretariaEscolarUsersSeeder] Item %d (%s): nenhuma escola resolvida — ignorado.',
                         $indice,
                         $u['nome'] ?? 'sem nome'
                     ));
@@ -79,26 +80,53 @@ final class AmeliaRodriguesBaSecretariaEscolarUsersSeeder extends Seeder
                     continue;
                 }
 
-                $escolaAtual = isset($u['escola_atual']) ? (int) $u['escola_atual'] : null;
-                if ($escolaAtual !== null && !in_array($escolaAtual, $escolaIds, true)) {
-                    $escolaAtual = $escolaIds[0];
-                }
+                $escolaAtual = $this->resolverEscolaAtual($provisioner, $u, $escolaIds);
 
-                $provisioner->upsert(
+                $novo = $provisioner->upsert(
                     dados: $u,
                     tipoUsuarioId: $tipoUsuarioId,
                     instituicaoIds: $instituicaoIds,
                     escolaIds: $escolaIds,
                     escolaAtualId: $escolaAtual,
                 );
-                $criados++;
+
+                if ($novo) {
+                    $criados++;
+                } else {
+                    $sincronizados++;
+                }
             }
         });
 
         $this->command?->info(sprintf(
-            '[AmeliaRodriguesBaSecretariaEscolarUsersSeeder] %d usuário(s) garantido(s), %d aviso(s). Login/senha = CPF.',
+            '[AmeliaRodriguesBaSecretariaEscolarUsersSeeder] %d novo(s), %d sincronizado(s), %d aviso(s). Perfil: %s.',
             $criados,
-            $avisos
+            $sincronizados,
+            $avisos,
+            AmeliaRodriguesBaSecretariaEscolarUsersData::PERFIL_NOME
         ));
+    }
+
+    /**
+     * @param  array<string, mixed>  $u
+     * @param  list<int>  $escolaIds
+     */
+    private function resolverEscolaAtual(MunicipalFuncionarioUserProvisioner $provisioner, array $u, array $escolaIds): int
+    {
+        if (isset($u['escola_atual'])) {
+            $cod = (int) $u['escola_atual'];
+            if (in_array($cod, $escolaIds, true)) {
+                return $cod;
+            }
+        }
+
+        if (!empty($u['escola_atual_inep'])) {
+            $cod = $provisioner->resolverUmaEscola(['inep' => $u['escola_atual_inep']]);
+            if ($cod !== null && in_array($cod, $escolaIds, true)) {
+                return $cod;
+            }
+        }
+
+        return $escolaIds[0];
     }
 }

@@ -10,6 +10,7 @@ use iEducar\Packages\BuritiSetup\Console\Commands\IeducarEnsinoMedio;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarIdadesReferencia;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarInfantilPadrao;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarMatriculas;
+use iEducar\Packages\BuritiSetup\Console\Commands\IeducarSecretariaEscolarAmelia;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarSequenciaEnturmacao;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarSequenciaEnturmacaoRevisar;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarSetup;
@@ -40,6 +41,7 @@ class BuritiSetupServiceProvider extends ServiceProvider
                 IeducarContinuidadeLetiva::class,
                 IeducarIdadesReferencia::class,
                 IeducarAtividadesComplementaresFundamental::class,
+                IeducarSecretariaEscolarAmelia::class,
             ]);
         }
     }

@@ -40,16 +40,19 @@ final class MunicipalFuncionarioUserProvisioner
      * @param list<int> $instituicaoIds
      * @param list<int> $escolaIds
      */
+    /**
+     * @return bool true se funcionário/usuário foi criado agora; false se já existia (apenas sincronizado).
+     */
     public function upsert(
         array $dados,
         int $tipoUsuarioId,
         array $instituicaoIds,
         array $escolaIds = [],
         ?int $escolaAtualId = null,
-    ): void {
+    ): bool {
         $cpfDigits = preg_replace('/\D/', '', $dados['cpf']);
         if ($cpfDigits === null || $cpfDigits === '') {
-            return;
+            return false;
         }
 
         $matricula = $cpfDigits;
@@ -59,11 +62,15 @@ final class MunicipalFuncionarioUserProvisioner
         $employee = LegacyEmployee::query()->where('matricula', $matricula)->first();
         if ($employee !== null) {
             $personId = (int) $employee->ref_cod_pessoa_fj;
+            $this->sincronizarPessoaExistente($personId, $dados);
             $this->garantirFisica($personId, $dados, $cpfInt);
+            if (!empty($dados['email'])) {
+                $employee->update(['email' => $dados['email']]);
+            }
             $this->vincularUsuarioInstituicoes($personId, $instituicaoIds, $tipoUsuarioId);
             $this->vincularEscolas($personId, $escolaIds, $escolaAtualId);
 
-            return;
+            return false;
         }
 
         $personId = LegacyIndividual::query()->where('cpf', $cpfInt)->value('idpes');
@@ -94,6 +101,8 @@ final class MunicipalFuncionarioUserProvisioner
 
         $this->vincularUsuarioInstituicoes($personId, $instituicaoIds, $tipoUsuarioId);
         $this->vincularEscolas($personId, $escolaIds, $escolaAtualId);
+
+        return true;
     }
 
     /**
@@ -189,6 +198,34 @@ final class MunicipalFuncionarioUserProvisioner
             ->value('cod_tipo_usuario');
 
         return $id !== null ? (int) $id : null;
+    }
+
+    /**
+     * Atualiza cadastro.pessoa quando o Excel/planilha municipal diverge (usuário já existente).
+     *
+     * @param array{nome: string, email?: string} $dados
+     */
+    private function sincronizarPessoaExistente(int $personId, array $dados): void
+    {
+        $person = LegacyPerson::query()->find($personId);
+        if ($person === null) {
+            return;
+        }
+
+        $updates = [];
+        $nomeNovo = trim($dados['nome']);
+        if ($nomeNovo !== '' && mb_strtoupper((string) $person->nome) !== mb_strtoupper($nomeNovo)) {
+            $updates['nome'] = $nomeNovo;
+        }
+
+        $email = trim((string) ($dados['email'] ?? ''));
+        if ($email !== '' && (string) $person->email !== $email) {
+            $updates['email'] = $email;
+        }
+
+        if ($updates !== []) {
+            $person->update($updates);
+        }
     }
 
     /**
