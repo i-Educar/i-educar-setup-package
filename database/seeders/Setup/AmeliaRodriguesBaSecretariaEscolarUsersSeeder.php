@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace iEducar\Packages\BuritiSetup\Database\Seeders\Setup;
 
+use App\Models\LegacyInstitution;
+use iEducar\Packages\BuritiSetup\AmeliaRodriguesBa\AmeliaRodriguesBaSchoolCsvSynchronizer;
 use iEducar\Packages\BuritiSetup\AmeliaRodriguesBa\AmeliaRodriguesBaSecretariaEscolarUsersData;
 use iEducar\Packages\BuritiSetup\Shared\MunicipalFuncionarioUserProvisioner;
 use Illuminate\Database\Seeder;
@@ -18,6 +20,7 @@ use Illuminate\Support\Facades\DB;
  * - Novos: login e senha = CPF; `force_reset_password` no primeiro acesso.
  * - Já existentes: atualiza pessoa/física/vínculos se divergir; não altera senha.
  * - Várias escolas por CPF: acesso a todas as unidades em `pmieducar.escola_usuario`.
+ * - Sincroniza escolas do CSV municipal antes de resolver INEP (ex.: creche Dulce Chaves).
  *
  * Execução:
  * - `php artisan ieducar:acessos amelia-rodrigues-ba --force-production` (SME Apoio + Secretaria Escolar)
@@ -35,6 +38,8 @@ final class AmeliaRodriguesBaSecretariaEscolarUsersSeeder extends Seeder
 
             return;
         }
+
+        $this->sincronizarEscolasCsv();
 
         $provisioner = new MunicipalFuncionarioUserProvisioner;
         $tipoUsuarioId = $provisioner->resolveTipoUsuarioId(AmeliaRodriguesBaSecretariaEscolarUsersData::PERFIL_NOME);
@@ -128,5 +133,34 @@ final class AmeliaRodriguesBaSecretariaEscolarUsersSeeder extends Seeder
         }
 
         return $escolaIds[0];
+    }
+
+    private function sincronizarEscolasCsv(): void
+    {
+        $envId = env('IEDUCAR_SETUP_INSTITUICAO_ID');
+        if ($envId !== null && $envId !== '') {
+            $instituicaoId = (int) $envId;
+        } else {
+            $instituicaoId = (int) (LegacyInstitution::query()->value('cod_instituicao') ?? 0);
+        }
+
+        if ($instituicaoId <= 0) {
+            $this->command?->warn(
+                '[AmeliaRodriguesBaSecretariaEscolarUsersSeeder] Instituição não encontrada — escolas do CSV não sincronizadas.'
+            );
+
+            return;
+        }
+
+        try {
+            $count = (new AmeliaRodriguesBaSchoolCsvSynchronizer($this->command))->sync($instituicaoId);
+            $this->command?->info(
+                "[AmeliaRodriguesBaSecretariaEscolarUsersSeeder] {$count} escola(s) do CSV sincronizada(s) antes dos vínculos."
+            );
+        } catch (\Throwable $e) {
+            $this->command?->warn(
+                '[AmeliaRodriguesBaSecretariaEscolarUsersSeeder] Falha ao sincronizar CSV de escolas: '.$e->getMessage()
+            );
+        }
     }
 }

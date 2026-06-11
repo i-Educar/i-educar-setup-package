@@ -348,7 +348,7 @@ final class MunicipalFuncionarioUserProvisioner
 
     private function parseDate(string $value): Carbon
     {
-        $value = str_replace('|', '/', trim($value));
+        $value = preg_replace('#/+#', '/', str_replace('|', '/', trim($value))) ?? trim($value);
 
         return Carbon::createFromFormat('d/m/Y', $value)->startOfDay();
     }

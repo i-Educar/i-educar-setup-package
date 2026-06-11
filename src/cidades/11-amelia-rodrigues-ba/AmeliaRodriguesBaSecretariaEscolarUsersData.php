@@ -224,7 +224,7 @@ final class AmeliaRodriguesBaSecretariaEscolarUsersData
             'mae' => 'Eunice Alves de Almeida José de Jesus Queiros',
             'estado_civil' => 'Casada',
             'email' => 'grilojosenice@gmail.com',
-            'escolas' => [['inep' => '29417821']],
+            'escolas' => [['inep' => '29417821', 'nome_escola' => 'DULCE CHAVES']],
             'escola_atual_inep' => '29417821',
         ],
         // INEP 29157730
@@ -325,7 +325,7 @@ final class AmeliaRodriguesBaSecretariaEscolarUsersData
             'pai' => 'Marlene Pinho de Assis',
             'estado_civil' => 'Divirciada',
             'email' => 'lmarianaassis@gmail.com',
-            'escolas' => [['inep' => '29417821']],
+            'escolas' => [['inep' => '29417821', 'nome_escola' => 'DULCE CHAVES']],
             'escola_atual_inep' => '29417821',
         ],
         // INEP 29157730
@@ -407,7 +407,7 @@ final class AmeliaRodriguesBaSecretariaEscolarUsersData
         // INEP 29157714
         [
             'nome' => 'Marileide Oliveira Gomes Ribeiro',
-            'nascimento' => '07/08//1974',
+            'nascimento' => '07/08/1974',
             'sexo' => 'F',
             'cpf' => '88687074549',
             'mae' => 'Antonio Isidorio Gomes',
