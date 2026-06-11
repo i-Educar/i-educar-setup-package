@@ -74,7 +74,9 @@ class MilagresBaSetupSeeder extends Seeder
 
         $this->aplicarDatasTrimestresCalendarioMunicipal($instituicoes->map(fn ($v) => (int) $v)->values()->all());
 
-        $this->command?->info('Setup municipal Milagres/BA concluído (CSV escolas, identidade, regra mista, trimestre e calendário).');
+        $this->call(MilagresBaSmeApoioUsersSeeder::class);
+
+        $this->command?->info('Setup municipal Milagres/BA concluído (CSV escolas, identidade, regra mista, trimestre, calendário e SME Apoio).');
     }
 
     private function aplicarIdentidadeInstituicao(int $codInstituicao): void
