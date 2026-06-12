@@ -144,6 +144,8 @@ final class ContinuidadeLetivaMunicipalService
                     $anosOperacao,
                     fn (int $a) => $a >= $anoVigente - 1 && $a <= $anoVigente
                 ));
+                (new EscolaSerieGarantidorService($this->command))
+                    ->garantir($escolas, $anosTurmas);
                 $resultado->turmasGeradas = $this->gerarTurmas($anosTurmas);
             }
 

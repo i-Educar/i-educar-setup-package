@@ -129,6 +129,12 @@ final class AeePreparacaoService
                 $resultado->escolaCursoGarantidos++;
                 $resultado->escolaSerieGarantidos++;
             }
+
+            if (!$dryRun) {
+                $codEscolas = $escolas->pluck('cod_escola')->map(fn ($v) => (int) $v)->all();
+                (new EscolaSerieGarantidorService($this->command))
+                    ->garantir($codEscolas, $anosLetivos);
+            }
         }
 
         $this->command?->info(sprintf(
@@ -165,7 +171,12 @@ final class AeePreparacaoService
 
         $curso = LegacyCourse::query()
             ->where('ref_cod_instituicao', $instituicaoId)
-            ->whereRaw('upper(nm_curso) = upper(?)', [self::CURSO_NOME])
+            ->where(function ($q): void {
+                $q->whereRaw('upper(nm_curso) = upper(?)', [self::CURSO_NOME])
+                    ->orWhereRaw('upper(nm_curso) like upper(?)', ['%AEE%'])
+                    ->orWhereRaw('upper(nm_curso) like upper(?)', ['%ATENDIMENTO EDUCACIONAL ESPECIALIZADO%']);
+            })
+            ->orderByRaw('CASE WHEN upper(nm_curso) = upper(?) THEN 0 ELSE 1 END', [self::CURSO_NOME])
             ->first();
 
         if ($curso === null && !$dryRun) {
@@ -201,7 +212,12 @@ final class AeePreparacaoService
     {
         $serie = LegacyGrade::query()
             ->where('ref_cod_curso', $codCurso)
-            ->whereRaw('upper(nm_serie) = upper(?)', [self::SERIE_NOME])
+            ->where(function ($q): void {
+                $q->whereRaw('upper(nm_serie) = upper(?)', [self::SERIE_NOME])
+                    ->orWhereRaw('upper(nm_serie) like upper(?)', ['%AEE%'])
+                    ->orWhereRaw('upper(nm_serie) like upper(?)', ['%ATENDIMENTO EDUCACIONAL ESPECIALIZADO%']);
+            })
+            ->orderByRaw('CASE WHEN upper(nm_serie) = upper(?) THEN 0 ELSE 1 END', [self::SERIE_NOME])
             ->first();
 
         if ($serie !== null) {

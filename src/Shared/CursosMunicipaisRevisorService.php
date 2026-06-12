@@ -210,6 +210,7 @@ final class CursosMunicipaisRevisorService
     {
         $nome = mb_strtoupper(trim($nome));
         $nome = str_replace(['Á', 'À', 'Ã', 'Â', 'Ä', 'É', 'È', 'Ê', 'Ë', 'Í', 'Ì', 'Î', 'Ï', 'Ó', 'Ò', 'Õ', 'Ô', 'Ö', 'Ú', 'Ù', 'Û', 'Ü', 'Ç'], ['A', 'A', 'A', 'A', 'A', 'E', 'E', 'E', 'E', 'I', 'I', 'I', 'I', 'O', 'O', 'O', 'O', 'O', 'U', 'U', 'U', 'U', 'C'], $nome);
+        $nome = preg_replace('/[()]/', '', $nome) ?? $nome;
         $nome = preg_replace('/\s+/', ' ', $nome) ?? $nome;
 
         return str_replace([' - ', '-'], ' ', $nome);
