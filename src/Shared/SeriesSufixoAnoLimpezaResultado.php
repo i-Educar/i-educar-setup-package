@@ -12,7 +12,11 @@ final class SeriesSufixoAnoLimpezaResultado
 
     public int $seriesIgnoradasComAlunos = 0;
 
+    public int $turmasEncontradas = 0;
+
     public int $turmasDesativadas = 0;
+
+    public int $turmasIgnoradasComAlunos = 0;
 
     /** @var list<string> */
     public array $avisos = [];

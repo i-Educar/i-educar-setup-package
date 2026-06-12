@@ -10,16 +10,19 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\App;
 
 /**
- * Remove séries com sufixo no nome (ex.: «- 2026») que não possuem alunos matriculados.
+ * Remove turmas e séries com sufixo no nome (ex.: «- 2026») sem alunos matriculados.
+ *
+ * Turmas geradas pelo setup seguem «{série} - {ano}» em nm_turma; séries canônicas costumam
+ * não trazer o ano no nm_serie.
  */
 final class IeducarLimparSeriesSufixoAno extends Command
 {
     protected $signature = 'ieducar:limpar-series-sufixo-ano
-                            {--sufixo=- 2026 : Trecho obrigatório no nome da série (padrão: «- 2026»)}
+                            {--sufixo=- 2026 : Trecho obrigatório no nome (padrão: «- 2026»)}
                             {--dry-run : Lista o que seria removido, sem gravar}
                             {--force-production : Permite em APP_ENV=production}';
 
-    protected $description = 'Desativa séries cujo nome contém o sufixo informado e que estão sem alunos';
+    protected $description = 'Desativa turmas e séries cujo nome contém o sufixo informado e que estão sem alunos';
 
     public function handle(): int
     {
@@ -45,9 +48,10 @@ final class IeducarLimparSeriesSufixoAno extends Command
 
         $dryRun = (bool) $this->option('dry-run');
 
-        $this->info('🧹 Limpeza de séries por sufixo no nome');
+        $this->info('🧹 Limpeza por sufixo no nome (turmas e séries)');
         $this->line('Sufixo: '.$sufixo);
         $this->line('Instituições: '.implode(', ', array_map('strval', $instituicoes)));
+        $this->line('Alvo principal: turmas com nm_turma contendo o sufixo (ex.: «5º ano - 2026»).');
         if ($dryRun) {
             $this->warn('Modo simulação — nenhuma alteração será gravada.');
         }
@@ -62,10 +66,12 @@ final class IeducarLimparSeriesSufixoAno extends Command
         $this->table(
             ['Métrica', 'Quantidade'],
             [
+                ['Turmas encontradas', (string) $resultado->turmasEncontradas],
+                ['Turmas desativadas', (string) $resultado->turmasDesativadas],
+                ['Turmas ignoradas (com alunos)', (string) $resultado->turmasIgnoradasComAlunos],
                 ['Séries encontradas', (string) $resultado->seriesEncontradas],
-                ['Séries removidas (desativadas)', (string) $resultado->seriesRemovidas],
-                ['Ignoradas (com alunos)', (string) $resultado->seriesIgnoradasComAlunos],
-                ['Turmas vazias desativadas', (string) $resultado->turmasDesativadas],
+                ['Séries desativadas', (string) $resultado->seriesRemovidas],
+                ['Séries ignoradas (com alunos)', (string) $resultado->seriesIgnoradasComAlunos],
             ]
         );
 
@@ -77,10 +83,13 @@ final class IeducarLimparSeriesSufixoAno extends Command
             $this->warn($aviso);
         }
 
-        if (!$dryRun && $resultado->seriesRemovidas > 0) {
+        $totalEncontrados = $resultado->turmasEncontradas + $resultado->seriesEncontradas;
+        $totalRemovidos = $resultado->turmasDesativadas + $resultado->seriesRemovidas;
+
+        if (!$dryRun && $totalRemovidos > 0) {
             $this->info('✅ Limpeza concluída.');
-        } elseif ($resultado->seriesEncontradas === 0) {
-            $this->line('Nenhuma série encontrada com o sufixo informado.');
+        } elseif ($totalEncontrados === 0) {
+            $this->line('Nenhuma turma nem série encontrada com o sufixo informado.');
         }
 
         return self::SUCCESS;
