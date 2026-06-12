@@ -234,16 +234,36 @@ final class AnoLetivoVazioMunicipalService
 
     private function turmaTemLancamentos(int $codTurma): bool
     {
-        if (DB::table('modules.nota_aluno')->where('ref_cod_turma', $codTurma)->exists()) {
+        $matriculaIds = DB::table('pmieducar.matricula_turma')
+            ->where('ref_cod_turma', $codTurma)
+            ->pluck('ref_cod_matricula')
+            ->map(fn ($v) => (int) $v)
+            ->all();
+
+        if ($matriculaIds === []) {
+            return false;
+        }
+
+        if (DB::table('modules.nota_aluno')->whereIn('matricula_id', $matriculaIds)->exists()) {
             return true;
         }
 
-        if (DB::table('modules.falta_geral')->where('ref_cod_turma', $codTurma)->exists()) {
+        $faltaAlunoIds = DB::table('modules.falta_aluno')
+            ->whereIn('matricula_id', $matriculaIds)
+            ->pluck('id')
+            ->map(fn ($v) => (int) $v)
+            ->all();
+
+        if ($faltaAlunoIds === []) {
+            return false;
+        }
+
+        if (DB::table('modules.falta_geral')->whereIn('falta_aluno_id', $faltaAlunoIds)->exists()) {
             return true;
         }
 
         return DB::table('modules.falta_componente_curricular')
-            ->where('ref_cod_turma', $codTurma)
+            ->whereIn('falta_aluno_id', $faltaAlunoIds)
             ->exists();
     }
 
