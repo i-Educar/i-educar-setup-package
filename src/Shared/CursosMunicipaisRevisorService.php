@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class CursosMunicipaisRevisorService
 {
+    private const USUARIO_CAD = 1;
+
     /** @var array<string, string> chave normalizada => nome canônico */
     private const NOMES_CANONICOS = [
         'EDUCACAO INFANTIL' => 'Educação Infantil',
@@ -171,14 +173,6 @@ final class CursosMunicipaisRevisorService
 
             $migrados += $this->migrarEscolaSerie((int) $codSerieDup, $codSerieKeeper);
 
-            $migrados += DB::table('pmieducar.turma')
-                ->where('ref_ref_cod_serie', $codSerieDup)
-                ->update(['ref_ref_cod_serie' => $codSerieKeeper]);
-
-            $migrados += DB::table('pmieducar.matricula')
-                ->where('ref_ref_cod_serie', $codSerieDup)
-                ->update(['ref_ref_cod_serie' => $codSerieKeeper]);
-
             if ($codSerieKeeper !== (int) $codSerieDup) {
                 LegacyGrade::query()
                     ->where('cod_serie', $codSerieDup)
@@ -252,37 +246,89 @@ final class CursosMunicipaisRevisorService
             ->get();
 
         foreach ($vinculos as $vinculo) {
-            $codEscola = (int) $vinculo->ref_cod_escola;
+            $migrados += $this->fundirEscolaSerieNaEscola(
+                (int) $vinculo->ref_cod_escola,
+                $codSerieDup,
+                $codSerieKeeper,
+                $vinculo
+            );
+        }
+
+        return $migrados;
+    }
+
+    private function fundirEscolaSerieNaEscola(
+        int $codEscola,
+        int $codSerieDup,
+        int $codSerieKeeper,
+        object $vinculoDup,
+    ): int {
+        $keeper = DB::table('pmieducar.escola_serie')
+            ->where('ref_cod_escola', $codEscola)
+            ->where('ref_cod_serie', $codSerieKeeper)
+            ->first();
+
+        if ($keeper === null) {
+            DB::table('pmieducar.escola_serie')->insert([
+                'ref_cod_escola' => $codEscola,
+                'ref_cod_serie' => $codSerieKeeper,
+                'ref_usuario_cad' => (int) ($vinculoDup->ref_usuario_cad ?? self::USUARIO_CAD),
+                'data_cadastro' => $vinculoDup->data_cadastro ?? now(),
+                'ativo' => (int) ($vinculoDup->ativo ?? 1),
+                'anos_letivos' => $vinculoDup->anos_letivos ?? '{}',
+            ]);
 
             $keeper = DB::table('pmieducar.escola_serie')
                 ->where('ref_cod_escola', $codEscola)
                 ->where('ref_cod_serie', $codSerieKeeper)
                 ->first();
-
-            if ($keeper !== null) {
-                DB::table('pmieducar.escola_serie')
-                    ->where('ref_cod_escola', $codEscola)
-                    ->where('ref_cod_serie', $codSerieKeeper)
-                    ->update([
-                        'ativo' => max((int) $keeper->ativo, (int) $vinculo->ativo) ?: 1,
-                        'anos_letivos' => $this->mesclarAnosLetivos($keeper->anos_letivos, $vinculo->anos_letivos),
-                    ]);
-
-                DB::table('pmieducar.escola_serie')
-                    ->where('ref_cod_escola', $codEscola)
-                    ->where('ref_cod_serie', $codSerieDup)
-                    ->delete();
-            } else {
-                DB::table('pmieducar.escola_serie')
-                    ->where('ref_cod_escola', $codEscola)
-                    ->where('ref_cod_serie', $codSerieDup)
-                    ->update(['ref_cod_serie' => $codSerieKeeper]);
-            }
-
-            $migrados++;
         }
 
-        return $migrados;
+        $this->reapontarReferenciasEscolaSerie($codEscola, $codSerieDup, $codSerieKeeper);
+
+        DB::table('pmieducar.escola_serie')
+            ->where('ref_cod_escola', $codEscola)
+            ->where('ref_cod_serie', $codSerieKeeper)
+            ->update([
+                'ativo' => max((int) ($keeper->ativo ?? 1), (int) $vinculoDup->ativo) ?: 1,
+                'anos_letivos' => $this->mesclarAnosLetivos($keeper->anos_letivos ?? null, $vinculoDup->anos_letivos ?? null),
+            ]);
+
+        DB::table('pmieducar.escola_serie')
+            ->where('ref_cod_escola', $codEscola)
+            ->where('ref_cod_serie', $codSerieDup)
+            ->delete();
+
+        return 1;
+    }
+
+    private function reapontarReferenciasEscolaSerie(int $codEscola, int $codSerieDup, int $codSerieKeeper): void
+    {
+        if ($codSerieDup === $codSerieKeeper) {
+            return;
+        }
+
+        DB::table('pmieducar.turma')
+            ->where('ref_ref_cod_escola', $codEscola)
+            ->where('ref_ref_cod_serie', $codSerieDup)
+            ->update(['ref_ref_cod_serie' => $codSerieKeeper]);
+
+        DB::table('pmieducar.turma')
+            ->where('ref_ref_cod_escola', $codEscola)
+            ->where('ref_ref_cod_serie_mult', $codSerieDup)
+            ->update(['ref_ref_cod_serie_mult' => $codSerieKeeper]);
+
+        DB::table('pmieducar.matricula')
+            ->where('ref_ref_cod_escola', $codEscola)
+            ->where('ref_ref_cod_serie', $codSerieDup)
+            ->update(['ref_ref_cod_serie' => $codSerieKeeper]);
+
+        if (DB::getSchemaBuilder()->hasTable('pmieducar.turma_serie')) {
+            DB::table('pmieducar.turma_serie')
+                ->where('escola_id', $codEscola)
+                ->where('serie_id', $codSerieDup)
+                ->update(['serie_id' => $codSerieKeeper]);
+        }
     }
 
     /**
