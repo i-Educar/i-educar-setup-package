@@ -15,6 +15,8 @@ final class CursoGrupoMec
 
     public const MEDIO = 'ensino_medio';
 
+    public const EJA = 'eja';
+
     /**
      * @return array<string, array{label: string, curso_canonico: string, aliases: list<string>}>
      */
@@ -47,6 +49,17 @@ final class CursoGrupoMec
                     'Ensino Médio',
                     'Ensino medio',
                     'Ensino Médio - 3 anos',
+                ],
+            ],
+            self::EJA => [
+                'label' => 'EJA',
+                'curso_canonico' => EjaDefinicoes::CURSO_NOME,
+                'aliases' => [
+                    EjaDefinicoes::CURSO_NOME,
+                    'Educação de Jovens e Adultos',
+                    'Educacao de Jovens e Adultos',
+                    'EJA',
+                    'EJA - Educação de Jovens e Adultos',
                 ],
             ],
         ];

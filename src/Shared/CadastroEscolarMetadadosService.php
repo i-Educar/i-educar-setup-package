@@ -109,12 +109,19 @@ final class CadastroEscolarMetadadosService
                 ->where('ativo', 1)
                 ->count();
 
+            $modalidade = CursosFluxoIeducarDefinicoes::modalidadeCursoEsperada($grupo);
+            $padraoAno = CursosFluxoIeducarDefinicoes::padraoAnoEscolarEsperado($grupo);
+
             $payload = [
                 'qtd_etapas' => max($qtd, (int) $curso->qtd_etapas),
                 'carga_horaria' => (int) ($curso->carga_horaria ?: EducacaoInfantilDefinicoes::CARGA_HORARIA),
-                'padrao_ano_escolar' => true,
+                'padrao_ano_escolar' => $padraoAno ?? true,
                 'ativo' => 1,
             ];
+
+            if ($modalidade !== null) {
+                $payload['modalidade_curso'] = $modalidade;
+            }
 
             if (!$dryRun) {
                 $curso->update($payload);

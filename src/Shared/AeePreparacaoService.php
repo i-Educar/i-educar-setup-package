@@ -12,6 +12,7 @@ use App\Models\LegacyRegimeType;
 use App\Models\LegacySchool;
 use App\Models\LegacySchoolAcademicYear;
 use App\Models\LegacySchoolCourse;
+use App\Models\LegacyEvaluationRule;
 use App\Models\LegacySchoolGrade;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -74,6 +75,11 @@ final class AeePreparacaoService
 
             $resultado->seriesAeeGarantidas++;
 
+            $regra = LegacyEvaluationRule::query()
+                ->where('instituicao_id', $instituicaoId)
+                ->orderBy('id')
+                ->first();
+
             $escolas = LegacySchool::query()
                 ->where('ref_cod_instituicao', $instituicaoId)
                 ->where('ativo', 1)
@@ -121,9 +127,26 @@ final class AeePreparacaoService
                         [
                             'ref_usuario_cad' => self::USUARIO_CAD,
                             'data_cadastro' => now(),
+                            'ativo' => 1,
                             'anos_letivos' => $anosPg,
                         ]
                     );
+
+                    if ($regra !== null) {
+                        foreach ($anosLetivos as $ano) {
+                            DB::table('modules.regra_avaliacao_serie_ano')->upsert(
+                                [
+                                    [
+                                        'serie_id' => $serie->cod_serie,
+                                        'ano_letivo' => $ano,
+                                        'regra_avaliacao_id' => $regra->id,
+                                    ],
+                                ],
+                                ['serie_id', 'ano_letivo'],
+                                ['regra_avaliacao_id']
+                            );
+                        }
+                    }
                 }
 
                 $resultado->escolaCursoGarantidos++;
@@ -192,6 +215,7 @@ final class AeePreparacaoService
                 'carga_horaria' => 800,
                 'hora_falta' => 0.75,
                 'padrao_ano_escolar' => true,
+                'modalidade_curso' => CursosFluxoIeducarDefinicoes::MODALIDADE_ENSINO_REGULAR,
                 'ref_usuario_cad' => self::USUARIO_CAD,
                 'data_cadastro' => now(),
                 'ativo' => 1,
@@ -202,6 +226,7 @@ final class AeePreparacaoService
                 'nm_curso' => self::CURSO_NOME,
                 'qtd_etapas' => 1,
                 'padrao_ano_escolar' => true,
+                'modalidade_curso' => CursosFluxoIeducarDefinicoes::MODALIDADE_ENSINO_REGULAR,
             ]);
         }
 

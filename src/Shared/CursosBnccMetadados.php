@@ -13,6 +13,8 @@ final class CursosBnccMetadados
 
     public const CURSO_MEDIO = 'Ensino Médio';
 
+    public const CURSO_EJA = EjaDefinicoes::CURSO_NOME;
+
     /** Educacenso: EF 9 anos — 1º ano (id 14) até 8º (21); 9º ano = 41. */
     private const ETAPA_EDUCACENSO_EF_1_ANO = 14;
 
@@ -115,6 +117,25 @@ final class CursosBnccMetadados
     /**
      * @return list<array{nm_serie: string, etapa_curso: int, etapa_educacenso: int, subetapa: string, concluinte: int, idade_inicial: int, idade_final: int, idade_ideal: int}>
      */
+    /**
+     * @return list<array{
+     *   nm_serie: string,
+     *   etapa_curso: int,
+     *   etapa_educacenso: int,
+     *   subetapa: string,
+     *   concluinte: int,
+     *   idade_inicial: int,
+     *   idade_final: int,
+     *   idade_ideal: int,
+     *   carga_horaria: int,
+     *   dias_letivos: int
+     * }>
+     */
+    public static function seriesEja(): array
+    {
+        return EjaDefinicoes::seriesPadrao();
+    }
+
     public static function seriesBnccInfantil(): array
     {
         return [

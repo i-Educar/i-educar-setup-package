@@ -26,6 +26,8 @@ final class SerieMetadadosCatalogo
         'idade_inicial',
         'idade_final',
         'idade_ideal',
+        'alerta_faixa_etaria',
+        'bloquear_matricula_faixa_etaria',
     ];
 
     /**
@@ -65,6 +67,10 @@ final class SerieMetadadosCatalogo
             $meta = self::buscarEm(CursosBnccMetadados::seriesEnsinoFundamental(), $nome);
 
             return $meta ?? self::resolverPorNumeroAno($nome, CursoGrupoMec::FUNDAMENTAL, $padraoInfantil);
+        }
+
+        if ($grupoMec === CursoGrupoMec::EJA) {
+            return self::buscarEm(CursosBnccMetadados::seriesEja(), $nome);
         }
 
         $infantil = EducacaoInfantilDefinicoes::metadadosPorNomeSerie($nome, $padraoInfantil);

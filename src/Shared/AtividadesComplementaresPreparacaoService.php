@@ -246,6 +246,7 @@ final class AtividadesComplementaresPreparacaoService
                 'carga_horaria' => 800,
                 'hora_falta' => 0.75,
                 'padrao_ano_escolar' => false,
+                'modalidade_curso' => CursosFluxoIeducarDefinicoes::MODALIDADE_ENSINO_REGULAR,
                 'ref_usuario_cad' => self::USUARIO_CAD,
                 'data_cadastro' => now(),
                 'ativo' => 1,
@@ -257,6 +258,7 @@ final class AtividadesComplementaresPreparacaoService
                 'ref_cod_tipo_ensino' => $tipoAc->cod_tipo_ensino,
                 'qtd_etapas' => $qtdEtapas,
                 'padrao_ano_escolar' => false,
+                'modalidade_curso' => CursosFluxoIeducarDefinicoes::MODALIDADE_ENSINO_REGULAR,
             ]);
         }
 

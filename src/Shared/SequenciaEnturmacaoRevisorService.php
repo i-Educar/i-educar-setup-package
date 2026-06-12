@@ -24,12 +24,15 @@ final class SequenciaEnturmacaoRevisorService
     /**
      * @param  array<int>  $instituicaoIds
      * @param  list<string>|null  $gruposMec  Chaves de {@see CursoGrupoMec} (ex.: só {@see CursoGrupoMec::MEDIO}); null = todos.
+     * @param  array<string, list<array{nm_serie: string, etapa_curso: int}>>|null  $catalogoSeriesPorGrupo
+     *        Sobrescreve o catálogo interno (ex.: EJA municipal com séries customizadas).
      */
     public function revisar(
         array $instituicaoIds,
         string $padraoInfantil,
         bool $dryRun = false,
         ?array $gruposMec = null,
+        ?array $catalogoSeriesPorGrupo = null,
     ): SequenciaEnturmacaoRevisaoResultado {
         $resultado = new SequenciaEnturmacaoRevisaoResultado;
         $padraoInfantil = EducacaoInfantilSetupPadrao::resolve($padraoInfantil);
@@ -39,7 +42,15 @@ final class SequenciaEnturmacaoRevisorService
                 if ($gruposMec !== null && !in_array($grupo, $gruposMec, true)) {
                     continue;
                 }
-                $this->revisarGrupo($instituicaoId, $grupo, $meta, $padraoInfantil, $resultado, $dryRun);
+                $this->revisarGrupo(
+                    $instituicaoId,
+                    $grupo,
+                    $meta,
+                    $padraoInfantil,
+                    $resultado,
+                    $dryRun,
+                    $catalogoSeriesPorGrupo[$grupo] ?? null,
+                );
             }
         }
 
@@ -49,6 +60,9 @@ final class SequenciaEnturmacaoRevisorService
     /**
      * @param  array{label: string, curso_canonico: string, aliases: list<string>}  $meta
      */
+    /**
+     * @param  list<array{nm_serie: string, etapa_curso: int}>|null  $catalogoSeries
+     */
     private function revisarGrupo(
         int $instituicaoId,
         string $grupo,
@@ -56,6 +70,7 @@ final class SequenciaEnturmacaoRevisorService
         string $padraoInfantil,
         SequenciaEnturmacaoRevisaoResultado $resultado,
         bool $dryRun,
+        ?array $catalogoSeries = null,
     ): void {
         $cursos = $this->cursosDoGrupo($instituicaoId, $meta['aliases']);
         if ($cursos->isEmpty()) {
@@ -80,7 +95,20 @@ final class SequenciaEnturmacaoRevisorService
             );
         }
 
-        $seriesOrdenadas = $this->seriesOrdenadasPadrao($cursoAdotado, $grupo, $padraoInfantil);
+        $definicoes = $catalogoSeries ?? $this->definicoesSeriesGrupo($grupo, $padraoInfantil);
+        $seriesOrdenadas = $this->seriesOrdenadasPadrao($cursoAdotado, $grupo, $padraoInfantil, $definicoes);
+
+        if (count($definicoes) >= 2 && count($seriesOrdenadas) < count($definicoes)) {
+            $resultado->avisos[] = sprintf(
+                'Inst. %d | %s: %d de %d séries do catálogo localizadas no curso «%s» — verifique nomes/etapas antes da matrícula sequencial.',
+                $instituicaoId,
+                $meta['label'],
+                count($seriesOrdenadas),
+                count($definicoes),
+                $cursoAdotado->nm_curso
+            );
+        }
+
         if (count($seriesOrdenadas) < 2) {
             $resultado->avisos[] = sprintf(
                 'Inst. %d | %s: menos de 2 séries do padrão no curso adotado — sequência não gerada.',
@@ -164,17 +192,38 @@ final class SequenciaEnturmacaoRevisorService
     }
 
     /**
-     * @return list<LegacyGrade>
+     * @return list<array{nm_serie: string, etapa_curso: int}>
      */
-    private function seriesOrdenadasPadrao(LegacyCourse $curso, string $grupo, string $padraoInfantil): array
+    private function definicoesSeriesGrupo(string $grupo, string $padraoInfantil): array
     {
-        /** @var list<array{nm_serie: string, etapa_curso: int}> $definicoes */
-        $definicoes = match ($grupo) {
+        return match ($grupo) {
             CursoGrupoMec::INFANTIL => EducacaoInfantilDefinicoes::series($padraoInfantil),
             CursoGrupoMec::FUNDAMENTAL => CursosBnccMetadados::seriesEnsinoFundamental(),
             CursoGrupoMec::MEDIO => CursosBnccMetadados::seriesEnsinoMedio(),
+            CursoGrupoMec::EJA => CursosBnccMetadados::seriesEja(),
             default => [],
         };
+    }
+
+    /**
+     * @param  list<array{nm_serie: string, etapa_curso: int}>  $definicoes
+     * @return list<LegacyGrade>
+     */
+    private function seriesOrdenadasPadrao(
+        LegacyCourse $curso,
+        string $grupo,
+        string $padraoInfantil,
+        array $definicoes,
+    ): array {
+        if ($definicoes === []) {
+            return LegacyGrade::query()
+                ->where('ref_cod_curso', $curso->cod_curso)
+                ->where('ativo', 1)
+                ->orderBy('etapa_curso')
+                ->orderBy('cod_serie')
+                ->get()
+                ->all();
+        }
 
         $porNome = LegacyGrade::query()
             ->where('ref_cod_curso', $curso->cod_curso)
@@ -183,37 +232,103 @@ final class SequenciaEnturmacaoRevisorService
             ->keyBy('nm_serie');
 
         $ordenadas = [];
+        $usadas = [];
 
         foreach ($definicoes as $def) {
             $grade = $porNome->get($def['nm_serie']);
             if ($grade === null) {
-                $grade = $this->localizarSerieEquivalente($porNome, $def['nm_serie'], $padraoInfantil);
+                $grade = $this->localizarSerieEquivalente($porNome, $def['nm_serie'], $padraoInfantil, $grupo);
             }
+            if ($grade === null && $grupo === CursoGrupoMec::EJA) {
+                $grade = $this->localizarSeriePorEtapaCurso($curso, (int) $def['etapa_curso'], $usadas);
+            }
+            if ($grade instanceof LegacyGrade) {
+                $cod = (int) $grade->cod_serie;
+                if (!in_array($cod, $usadas, true)) {
+                    $ordenadas[] = $grade;
+                    $usadas[] = $cod;
+                }
+            }
+        }
+
+        if (count($ordenadas) >= 2) {
+            return $ordenadas;
+        }
+
+        return $this->seriesOrdenadasPorEtapaCurso($curso, $definicoes);
+    }
+
+    /**
+     * Ordena séries ativas pelo `etapa_curso` do catálogo (fallback EJA e migrações).
+     *
+     * @param  list<array{nm_serie: string, etapa_curso: int}>  $definicoes
+     * @return list<LegacyGrade>
+     */
+    private function seriesOrdenadasPorEtapaCurso(LegacyCourse $curso, array $definicoes): array
+    {
+        $etapas = array_values(array_unique(array_map(
+            fn (array $def) => (int) $def['etapa_curso'],
+            $definicoes
+        )));
+        sort($etapas);
+
+        if ($etapas === []) {
+            return [];
+        }
+
+        $porEtapa = LegacyGrade::query()
+            ->where('ref_cod_curso', $curso->cod_curso)
+            ->where('ativo', 1)
+            ->whereIn('etapa_curso', $etapas)
+            ->orderBy('etapa_curso')
+            ->orderBy('cod_serie')
+            ->get()
+            ->groupBy('etapa_curso');
+
+        $ordenadas = [];
+        foreach ($etapas as $etapa) {
+            $grade = $porEtapa->get($etapa)?->first();
             if ($grade instanceof LegacyGrade) {
                 $ordenadas[] = $grade;
             }
         }
 
-        if ($ordenadas !== []) {
-            return $ordenadas;
-        }
+        return $ordenadas;
+    }
 
+    /**
+     * @param  list<int>  $ignorarCodSeries
+     */
+    private function localizarSeriePorEtapaCurso(LegacyCourse $curso, int $etapaCurso, array $ignorarCodSeries): ?LegacyGrade
+    {
         return LegacyGrade::query()
             ->where('ref_cod_curso', $curso->cod_curso)
             ->where('ativo', 1)
-            ->orderBy('etapa_curso')
+            ->where('etapa_curso', $etapaCurso)
+            ->when($ignorarCodSeries !== [], fn ($q) => $q->whereNotIn('cod_serie', $ignorarCodSeries))
             ->orderBy('cod_serie')
-            ->get()
-            ->all();
+            ->first();
     }
 
     /**
      * @param  Collection<string, LegacyGrade>  $porNome
      */
-    private function localizarSerieEquivalente(Collection $porNome, string $nomePadrao, string $padraoInfantil): ?LegacyGrade
-    {
+    private function localizarSerieEquivalente(
+        Collection $porNome,
+        string $nomePadrao,
+        string $padraoInfantil,
+        string $grupo,
+    ): ?LegacyGrade {
         if ($porNome->has($nomePadrao)) {
             return $porNome->get($nomePadrao);
+        }
+
+        if ($grupo === CursoGrupoMec::EJA) {
+            foreach ($porNome as $nomeLegado => $grade) {
+                if (EjaDefinicoes::serieLegadaEquivalente($nomeLegado) === $nomePadrao) {
+                    return $grade;
+                }
+            }
         }
 
         $mapa = EducacaoInfantilDefinicoes::mapeamentoNomesSeriesMigracao($padraoInfantil);

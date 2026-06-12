@@ -6,9 +6,12 @@ use iEducar\Packages\BuritiSetup\Console\Commands\IeducarAtividadesComplementare
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarAcessos;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarCadastroMetadados;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarContinuidadeLetiva;
+use iEducar\Packages\BuritiSetup\Console\Commands\IeducarEja;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarEnsinoMedio;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarIdadesReferencia;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarInfantilPadrao;
+use iEducar\Packages\BuritiSetup\Console\Commands\IeducarLimparSeriesSufixoAno;
+use iEducar\Packages\BuritiSetup\Console\Commands\IeducarRevisarCursosFluxo;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarMatriculas;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarOrganizarRedeAmelia;
 use iEducar\Packages\BuritiSetup\Console\Commands\IeducarPreparacaoPedagogicaAmelia;
@@ -40,12 +43,15 @@ class BuritiSetupServiceProvider extends ServiceProvider
                 IeducarCadastroMetadados::class,
                 IeducarSequenciaEnturmacaoRevisar::class,
                 IeducarEnsinoMedio::class,
+                IeducarEja::class,
                 IeducarContinuidadeLetiva::class,
                 IeducarIdadesReferencia::class,
                 IeducarAtividadesComplementaresFundamental::class,
                 IeducarSecretariaEscolarAmelia::class,
                 IeducarPreparacaoPedagogicaAmelia::class,
                 IeducarOrganizarRedeAmelia::class,
+                IeducarLimparSeriesSufixoAno::class,
+                IeducarRevisarCursosFluxo::class,
             ]);
         }
     }
