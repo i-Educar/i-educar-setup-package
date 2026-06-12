@@ -64,11 +64,12 @@ class AmeliaRodriguesBaSetupSeeder extends Seeder
         $instituicaoAlvoCsv = (int) $instituicoes->first();
         (new AmeliaRodriguesBaSchoolCsvSynchronizer($this->command))->sync($instituicaoAlvoCsv);
 
-        $this->runMunicipalStandardPostEscolasPipeline(withMunicipalAeeGeral: true);
+        // AEE via preparação pedagógica (vínculos sem turmas); não usar AeeSeeder geral aqui.
+        $this->runMunicipalStandardPostEscolasPipeline(withMunicipalAeeGeral: false);
 
         $this->aplicarDatasTrimestresCalendarioMunicipal($instituicoes->map(fn ($v) => (int) $v)->values()->all());
 
-        $this->call(AmeliaRodriguesBaAtividadesComplementaresPreparacaoSeeder::class);
+        $this->call(AmeliaRodriguesBaPreparacaoPedagogicaSeeder::class);
 
         $this->call(AmeliaRodriguesBaContinuidadeLetivaSeeder::class);
 
@@ -78,7 +79,7 @@ class AmeliaRodriguesBaSetupSeeder extends Seeder
         $this->call(AmeliaRodriguesBaSmeApoioUsersSeeder::class);
         $this->call(AmeliaRodriguesBaSecretariaEscolarUsersSeeder::class);
 
-        $this->command?->info('Setup municipal Amélia Rodrigues/BA concluído (CSV, identidade, regra, trimestre, AC EF preparação+ turmas, continuidade, deficiências INEP, SME Apoio, secretaria escolar).');
+        $this->command?->info('Setup municipal Amélia Rodrigues/BA concluído (CSV, identidade, regra, trimestre, preparação AEE/AC, continuidade, deficiências INEP, SME Apoio, secretaria escolar).');
     }
 
     private function aplicarIdentidadeInstituicao(int $codInstituicao): void

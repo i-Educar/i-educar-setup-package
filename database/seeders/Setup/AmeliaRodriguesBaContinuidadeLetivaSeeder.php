@@ -14,7 +14,8 @@ use Illuminate\Database\Seeder;
  * Continuidade letiva Amélia Rodrigues/BA: anos 2024–2026, realinhamento de matrículas de 2024/2025
  * ao padrão de séries do setup e sequência de enturmação para matrícula em 2026.
  *
- * Não importa alunos de 2025 (Educacenso/cadastro manual). Gera turmas 2025/2026 quando faltarem.
+ * Não importa alunos do ano em vácuo. Por padrão esvazia {@see AmeliaRodriguesBaMunicipalData::ANOS_LETIVOS_VAZIOS}
+ * (2025) e gera turmas apenas nos anos em operação (ex.: 2026).
  *
  * Execução isolada: `php artisan db:seed --class=iEducar\\Packages\\BuritiSetup\\Database\\Seeders\\Setup\\AmeliaRodriguesBaContinuidadeLetivaSeeder --force`
  */
@@ -40,6 +41,8 @@ final class AmeliaRodriguesBaContinuidadeLetivaSeeder extends Seeder
             anosLetivos: AmeliaRodriguesBaMunicipalData::ANOS_LETIVOS_CONTINUIDADE,
             gerarTurmasAnosAnteriores: true,
             dryRun: false,
+            anosEsvaziar: AmeliaRodriguesBaMunicipalData::ANOS_LETIVOS_VAZIOS,
+            forcarEsvaziarAnos: (bool) env('CONTINUIDADE_FORCAR_ESVAZIAR_ANOS', false),
         );
 
         foreach ($resultado->avisos as $aviso) {

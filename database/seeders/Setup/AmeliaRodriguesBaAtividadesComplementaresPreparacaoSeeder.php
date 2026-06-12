@@ -13,6 +13,9 @@ use Illuminate\Database\Seeder;
  * Prepara o Ensino Fundamental para AC INEP (curso, vínculos e regra por série/ano) — sem turmas.
  *
  * Deve rodar **antes** da continuidade letiva / geração de turmas.
+ *
+ * No setup municipal preferir {@see AmeliaRodriguesBaPreparacaoPedagogicaSeeder}
+ * (`ieducar:preparacao-pedagogica-amelia`), que inclui esta etapa + AEE + revisão de cursos.
  */
 final class AmeliaRodriguesBaAtividadesComplementaresPreparacaoSeeder extends Seeder
 {

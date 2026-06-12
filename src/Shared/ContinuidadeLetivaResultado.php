@@ -16,6 +16,8 @@ final class ContinuidadeLetivaResultado
 
     public int $turmasGeradas = 0;
 
+    public ?AnoLetivoVazioResultado $anoVazio = null;
+
     /** @var list<string> */
     public array $avisos = [];
 }

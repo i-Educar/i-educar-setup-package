@@ -1,0 +1,217 @@
+<?php
+
+declare(strict_types=1);
+
+namespace iEducar\Packages\BuritiSetup\Shared;
+
+use App\Models\LegacyCourse;
+use App\Models\LegacyGrade;
+use App\Models\LegacySchoolClass;
+use App\Models\LegacySchoolCourse;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Revisa cursos municipais: normaliza nomes canônicos e remove duplicatas órfãs (sem turmas nem vínculos).
+ */
+final class CursosMunicipaisRevisorService
+{
+    /** @var array<string, string> chave normalizada => nome canônico */
+    private const NOMES_CANONICOS = [
+        'EDUCACAO INFANTIL' => 'Educação Infantil',
+        'ENSINO FUNDAMENTAL' => 'Ensino Fundamental',
+        'ENSINO MEDIO' => 'Ensino Médio',
+        'ATENDIMENTO EDUCACIONAL ESPECIALIZADO AEE' => AeePreparacaoService::CURSO_NOME,
+        'ATENDIMENTO EDUCACIONAL ESPECIALIZADO - AEE' => AeePreparacaoService::CURSO_NOME,
+    ];
+
+    public function __construct(
+        private readonly ?Command $command = null,
+    ) {}
+
+    /**
+     * @param  array<int>  $instituicaoIds
+     */
+    public function revisar(array $instituicaoIds, bool $dryRun = false): CursosMunicipaisRevisaoResultado
+    {
+        $resultado = new CursosMunicipaisRevisaoResultado;
+
+        foreach ($instituicaoIds as $instituicaoId) {
+            $cursos = LegacyCourse::query()
+                ->where('ref_cod_instituicao', $instituicaoId)
+                ->where('ativo', 1)
+                ->orderBy('cod_curso')
+                ->get();
+
+            $this->normalizarNomes($cursos, $resultado, $dryRun);
+            $this->desativarDuplicatasOrfas($instituicaoId, $resultado, $dryRun);
+        }
+
+        $this->command?->info(sprintf(
+            '[Cursos municipais] Nomes ajustados: %d | cursos desativados: %d | vínculos migrados: %d.',
+            $resultado->nomesNormalizados,
+            $resultado->cursosDesativados,
+            $resultado->vinculosMigrados
+        ));
+
+        foreach ($resultado->duplicatasPendentes as $msg) {
+            $this->command?->warn($msg);
+        }
+
+        return $resultado;
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, LegacyCourse>  $cursos
+     */
+    private function normalizarNomes($cursos, CursosMunicipaisRevisaoResultado $resultado, bool $dryRun): void
+    {
+        foreach ($cursos as $curso) {
+            $chave = $this->normalizarChave((string) $curso->nm_curso);
+            $canonico = self::NOMES_CANONICOS[$chave] ?? null;
+
+            if ($canonico === null || (string) $curso->nm_curso === $canonico) {
+                continue;
+            }
+
+            if (!$dryRun) {
+                $curso->update(['nm_curso' => $canonico]);
+            }
+            $resultado->nomesNormalizados++;
+        }
+    }
+
+    private function desativarDuplicatasOrfas(int $instituicaoId, CursosMunicipaisRevisaoResultado $resultado, bool $dryRun): void
+    {
+        $cursos = LegacyCourse::query()
+            ->where('ref_cod_instituicao', $instituicaoId)
+            ->where('ativo', 1)
+            ->orderBy('cod_curso')
+            ->get();
+
+        /** @var array<string, list<LegacyCourse>> $grupos */
+        $grupos = [];
+        foreach ($cursos as $curso) {
+            $grupos[$this->normalizarChave((string) $curso->nm_curso)][] = $curso;
+        }
+
+        foreach ($grupos as $chave => $lista) {
+            if (count($lista) < 2) {
+                continue;
+            }
+
+            usort($lista, fn (LegacyCourse $a, LegacyCourse $b) => $this->pontuacaoKeeper($b) <=> $this->pontuacaoKeeper($a));
+            $keeper = $lista[0];
+
+            foreach (array_slice($lista, 1) as $duplicata) {
+                $turmas = LegacySchoolClass::query()
+                    ->where('ref_cod_curso', $duplicata->cod_curso)
+                    ->where('ativo', 1)
+                    ->count();
+                $vinculos = LegacySchoolCourse::query()
+                    ->where('ref_cod_curso', $duplicata->cod_curso)
+                    ->where('ativo', 1)
+                    ->count();
+
+                if ($turmas === 0 && $vinculos === 0) {
+                    if (!$dryRun) {
+                        LegacyGrade::query()
+                            ->where('ref_cod_curso', $duplicata->cod_curso)
+                            ->update(['ativo' => 0]);
+                        $duplicata->update(['ativo' => 0]);
+                    }
+                    $resultado->cursosDesativados++;
+
+                    continue;
+                }
+
+                if (!$dryRun) {
+                    $migrados = $this->migrarReferenciasCurso((int) $duplicata->cod_curso, (int) $keeper->cod_curso);
+                    $resultado->vinculosMigrados += $migrados;
+                    $duplicata->update(['ativo' => 0]);
+                    $resultado->cursosDesativados++;
+                } else {
+                    $resultado->duplicatasPendentes[] = sprintf(
+                        'Instituição %d: curso duplicado «%s» (cod %d) seria fundido em cod %d (%d turma(s), %d vínculo(s)).',
+                        $instituicaoId,
+                        $duplicata->nm_curso,
+                        $duplicata->cod_curso,
+                        $keeper->cod_curso,
+                        $turmas,
+                        $vinculos
+                    );
+                }
+            }
+        }
+    }
+
+    private function migrarReferenciasCurso(int $codDuplicata, int $codKeeper): int
+    {
+        $migrados = 0;
+
+        $migrados += DB::table('pmieducar.escola_curso')
+            ->where('ref_cod_curso', $codDuplicata)
+            ->update(['ref_cod_curso' => $codKeeper]);
+
+        $seriesDuplicata = LegacyGrade::query()
+            ->where('ref_cod_curso', $codDuplicata)
+            ->pluck('cod_serie', 'nm_serie');
+
+        $seriesKeeper = LegacyGrade::query()
+            ->where('ref_cod_curso', $codKeeper)
+            ->pluck('cod_serie', 'nm_serie');
+
+        foreach ($seriesDuplicata as $nomeSerie => $codSerieDup) {
+            $codSerieKeeper = $seriesKeeper[$nomeSerie] ?? null;
+            if ($codSerieKeeper === null) {
+                LegacyGrade::query()
+                    ->where('cod_serie', $codSerieDup)
+                    ->update(['ref_cod_curso' => $codKeeper]);
+                $codSerieKeeper = (int) $codSerieDup;
+            }
+
+            $migrados += DB::table('pmieducar.escola_serie')
+                ->where('ref_cod_serie', $codSerieDup)
+                ->update(['ref_cod_serie' => $codSerieKeeper]);
+
+            $migrados += DB::table('pmieducar.turma')
+                ->where('ref_ref_cod_serie', $codSerieDup)
+                ->update(['ref_ref_cod_serie' => $codSerieKeeper]);
+
+            if ($codSerieKeeper !== (int) $codSerieDup) {
+                LegacyGrade::query()
+                    ->where('cod_serie', $codSerieDup)
+                    ->update(['ativo' => 0]);
+            }
+        }
+
+        $migrados += DB::table('pmieducar.turma')
+            ->where('ref_cod_curso', $codDuplicata)
+            ->update(['ref_cod_curso' => $codKeeper]);
+
+        return $migrados;
+    }
+
+    private function pontuacaoKeeper(LegacyCourse $curso): int
+    {
+        $turmas = LegacySchoolClass::query()
+            ->where('ref_cod_curso', $curso->cod_curso)
+            ->where('ativo', 1)
+            ->count();
+        $vinculos = LegacySchoolCourse::query()
+            ->where('ref_cod_curso', $curso->cod_curso)
+            ->where('ativo', 1)
+            ->count();
+
+        return ($turmas * 10) + $vinculos;
+    }
+
+    private function normalizarChave(string $nome): string
+    {
+        $nome = mb_strtoupper(trim($nome));
+        $nome = str_replace(['Á', 'À', 'Ã', 'Â', 'Ä', 'É', 'È', 'Ê', 'Ë', 'Í', 'Ì', 'Î', 'Ï', 'Ó', 'Ò', 'Õ', 'Ô', 'Ö', 'Ú', 'Ù', 'Û', 'Ü', 'Ç'], ['A', 'A', 'A', 'A', 'A', 'E', 'E', 'E', 'E', 'I', 'I', 'I', 'I', 'O', 'O', 'O', 'O', 'O', 'U', 'U', 'U', 'U', 'C'], $nome);
+        $nome = preg_replace('/\s+/', ' ', $nome) ?? $nome;
+
+        return str_replace([' - ', '-'], ' ', $nome);
+    }
+}

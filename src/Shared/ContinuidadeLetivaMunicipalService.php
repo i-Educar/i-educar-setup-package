@@ -37,6 +37,7 @@ final class ContinuidadeLetivaMunicipalService
     /**
      * @param  array<int>  $instituicaoIds
      * @param  list<int>  $anosLetivos  ex.: [2024, 2025, 2026]
+     * @param  list<int>  $anosEsvaziar  anos a remover da operação (vácuo letivo), ex.: [2025]
      */
     public function aplicar(
         array $instituicaoIds,
@@ -45,6 +46,8 @@ final class ContinuidadeLetivaMunicipalService
         array $anosLetivos,
         bool $gerarTurmasAnosAnteriores = true,
         bool $dryRun = false,
+        array $anosEsvaziar = [],
+        bool $forcarEsvaziarAnos = false,
     ): ContinuidadeLetivaResultado {
         $resultado = new ContinuidadeLetivaResultado;
         $padraoInfantil = EducacaoInfantilSetupPadrao::resolve($padraoInfantil);
@@ -56,6 +59,7 @@ final class ContinuidadeLetivaMunicipalService
         }
 
         $anosLetivos = array_values(array_unique(array_map('intval', $anosLetivos)));
+        $anosEsvaziar = array_values(array_unique(array_map('intval', $anosEsvaziar)));
         sort($anosLetivos);
 
         $escolas = LegacySchool::query()
@@ -71,17 +75,38 @@ final class ContinuidadeLetivaMunicipalService
             return $resultado;
         }
 
+        $anosOperacao = array_values(array_diff($anosLetivos, $anosEsvaziar));
+
         $this->command?->info(sprintf(
-            '[ContinuidadeLetiva] Instituições %s | anos %s | vigente %d',
+            '[ContinuidadeLetiva] Instituições %s | anos %s | vigente %d%s',
             implode(',', $instituicaoIds),
             implode(', ', $anosLetivos),
-            $anoVigente
+            $anoVigente,
+            $anosEsvaziar !== [] ? ' | vácuo: '.implode(', ', $anosEsvaziar) : ''
         ));
 
-        $resultado->anosLetivosGarantidos = $this->garantirAnosLetivosEscolas($escolas, $anosLetivos, $anoVigente, $dryRun);
-        $this->garantirAnosLetivosEmVinculosCurso($escolas, $anosLetivos, $dryRun);
+        if ($anosEsvaziar !== []) {
+            $resultado->anoVazio = (new AnoLetivoVazioMunicipalService($this->command))->esvaziar(
+                instituicaoIds: $instituicaoIds,
+                codEscolas: $escolas,
+                anos: $anosEsvaziar,
+                forcar: $forcarEsvaziarAnos,
+                dryRun: $dryRun,
+            );
+            foreach ($resultado->anoVazio->avisos as $aviso) {
+                $resultado->avisos[] = $aviso;
+            }
+        }
 
-        foreach ($anosLetivos as $ano) {
+        $resultado->anosLetivosGarantidos = $this->garantirAnosLetivosEscolas(
+            $escolas,
+            $anosOperacao,
+            $anoVigente,
+            $dryRun
+        );
+        $this->garantirAnosLetivosEmVinculosCurso($escolas, $anosOperacao, $dryRun);
+
+        foreach ($anosOperacao as $ano) {
             if ($ano >= $anoVigente) {
                 continue;
             }
@@ -92,7 +117,7 @@ final class ContinuidadeLetivaMunicipalService
             );
         }
 
-        $anosRealinhar = array_values(array_filter($anosLetivos, fn (int $a) => $a < $anoVigente));
+        $anosRealinhar = array_values(array_filter($anosOperacao, fn (int $a) => $a < $anoVigente));
         $resultado->matriculasSerieRealinhadas = $this->realinharSeriesMatriculas(
             $instituicaoIds,
             $anosRealinhar,
@@ -116,14 +141,14 @@ final class ContinuidadeLetivaMunicipalService
 
             if ($gerarTurmasAnosAnteriores) {
                 $anosTurmas = array_values(array_filter(
-                    $anosLetivos,
+                    $anosOperacao,
                     fn (int $a) => $a >= $anoVigente - 1 && $a <= $anoVigente
                 ));
                 $resultado->turmasGeradas = $this->gerarTurmas($anosTurmas);
             }
 
             foreach ([$anoVigente - 1, $anoVigente] as $anoMeta) {
-                if (!in_array($anoMeta, $anosLetivos, true)) {
+                if (!in_array($anoMeta, $anosOperacao, true)) {
                     continue;
                 }
                 (new CadastroEscolarMetadadosService($this->command))->aplicarIdadesReferenciaAnoVigente(
@@ -143,8 +168,15 @@ final class ContinuidadeLetivaMunicipalService
             $resultado->sequenciasLegadasCriadas
         ));
 
-        $resultado->avisos[] = 'Alunos de 2025 não são importados automaticamente: use Importação Educacenso no i-Educar '
-            .'(após turmas/anos letivos existirem) ou cadastro manual. Este passo prepara séries, sequência e turmas.';
+        if ($anosEsvaziar !== []) {
+            $resultado->avisos[] = sprintf(
+                'Ano(s) em vácuo (%s): sem ano letivo ativo, turmas nem matrículas operacionais nesse período.',
+                implode(', ', $anosEsvaziar)
+            );
+        }
+
+        $resultado->avisos[] = 'Matrículas em anos anteriores ao vigente não são importadas automaticamente: use Educacenso '
+            .'ou cadastro manual. Este passo prepara séries, sequência e turmas nos anos em operação.';
 
         return $resultado;
     }

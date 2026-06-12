@@ -82,7 +82,11 @@ final class AmeliaRodriguesBaAtividadesComplementaresFundamentalData
     }
 
     /**
-     * Atividades flexíveis por escola: uma de Artes e uma de Esportes (códigos do catálogo INEP).
+     * Atividades flexíveis por escola (opcional para seed em lote de turmas já existentes).
+     *
+     * Na preparação pedagógica a escola **escolhe** Artes e Esportes ao cadastrar cada turma EF;
+     * o mapa abaixo só é necessário para `ieducar:atividades-complementares-ef --apenas-turmas`
+     * gravar as 4 AC automaticamente em turmas já criadas.
      *
      * Chave: `cod_escola`. Valores validados em {@see AtividadesComplementaresInepCodigos::montarConjuntoRede()}.
      *
@@ -90,10 +94,7 @@ final class AmeliaRodriguesBaAtividadesComplementaresFundamentalData
      */
     public static function atividadesFlexiveisPorEscola(): array
     {
-        return [
-            // Exemplo:
-            // 4 => ['artes' => 14002, 'esportes' => 22018],
-        ];
+        return [];
     }
 
     /**

@@ -43,8 +43,31 @@ final class AmeliaRodriguesBaMunicipalData
     /** Anos letivos garantidos na continuidade (encerramento + realinhamento de matrículas). */
     public const ANOS_LETIVOS_CONTINUIDADE = [2024, 2025, self::ANO_VIGENTE];
 
+    /**
+     * Anos removidos da operação (vácuo letivo): sem ano escolar ativo, turmas nem matrículas.
+     * A rede encerra 2024 e opera diretamente em {@see ANO_VIGENTE}.
+     *
+     * @var list<int>
+     */
+    public const ANOS_LETIVOS_VAZIOS = [2025];
+
     /** Anos em que turmas EF recebem correção de atividades complementares INEP. */
-    public const ANOS_ATIVIDADES_COMPLEMENTARES_EF = [2025, self::ANO_VIGENTE];
+    public const ANOS_ATIVIDADES_COMPLEMENTARES_EF = [self::ANO_VIGENTE];
+
+    /**
+     * Anos letivos para vínculos escola–curso/série (AEE, EF/AC, infantil) na preparação pedagógica.
+     *
+     * @return list<int>
+     */
+    public static function anosPreparacaoPedagogica(): array
+    {
+        $anos = array_values(array_unique(array_merge(
+            self::ANOS_ATIVIDADES_COMPLEMENTARES_EF,
+            [self::ANO_VIGENTE],
+        )));
+
+        return array_values(array_diff($anos, self::ANOS_LETIVOS_VAZIOS));
+    }
 
     /**
      * Atividades complementares EF (Educacenso): ver {@see AmeliaRodriguesBaAtividadesComplementaresFundamentalData}.
