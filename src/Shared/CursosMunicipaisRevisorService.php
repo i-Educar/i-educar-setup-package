@@ -25,6 +25,7 @@ final class CursosMunicipaisRevisorService
         'ENSINO MEDIO' => 'Ensino Médio',
         'ATENDIMENTO EDUCACIONAL ESPECIALIZADO AEE' => AeePreparacaoService::CURSO_NOME,
         'ATENDIMENTO EDUCACIONAL ESPECIALIZADO - AEE' => AeePreparacaoService::CURSO_NOME,
+        'ATIVIDADES COMPLEMENTARES' => AtividadesComplementaresPreparacaoService::CURSO_NOME,
     ];
 
     public function __construct(

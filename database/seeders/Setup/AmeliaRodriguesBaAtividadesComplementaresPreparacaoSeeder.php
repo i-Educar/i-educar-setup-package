@@ -5,17 +5,13 @@ declare(strict_types=1);
 namespace iEducar\Packages\BuritiSetup\Database\Seeders\Setup;
 
 use App\Models\LegacyInstitution;
+use iEducar\Packages\BuritiSetup\AmeliaRodriguesBa\AmeliaRodriguesBaAtividadesComplementaresFundamentalData;
 use iEducar\Packages\BuritiSetup\AmeliaRodriguesBa\AmeliaRodriguesBaMunicipalData;
 use iEducar\Packages\BuritiSetup\Shared\AtividadesComplementaresFundamentalService;
 use Illuminate\Database\Seeder;
 
 /**
- * Prepara o Ensino Fundamental para AC INEP (curso, vínculos e regra por série/ano) — sem turmas.
- *
- * Deve rodar **antes** da continuidade letiva / geração de turmas.
- *
- * No setup municipal preferir {@see AmeliaRodriguesBaPreparacaoPedagogicaSeeder}
- * (`ieducar:preparacao-pedagogica-amelia`), que inclui esta etapa + AEE + revisão de cursos.
+ * Prepara o curso Atividades Complementares (faixas etárias, vínculos) — sem turmas.
  */
 final class AmeliaRodriguesBaAtividadesComplementaresPreparacaoSeeder extends Seeder
 {
@@ -32,14 +28,20 @@ final class AmeliaRodriguesBaAtividadesComplementaresPreparacaoSeeder extends Se
             return;
         }
 
-        (new AtividadesComplementaresFundamentalService($this->command))->aplicarPreparacaoCursoInep(
+        $servico = new AtividadesComplementaresFundamentalService($this->command);
+        $anos = AmeliaRodriguesBaMunicipalData::ANOS_ATIVIDADES_COMPLEMENTARES;
+
+        $servico->aplicarPreparacaoCursoInep(
             instituicaoIds: $instituicoes,
-            anosLetivos: AmeliaRodriguesBaMunicipalData::ANOS_ATIVIDADES_COMPLEMENTARES_EF,
+            anosLetivos: $anos,
+            faixasEtarias: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::faixasEtarias(),
+            nomeCursoAc: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::CURSO_NOME,
         );
 
+        $servico->limparAcDeTurmasEnsinoFundamental($instituicoes, $anos);
+
         $this->command?->line(
-            '  Política INEP: Linguagem (31016) + Matemática (31001) obrigatórias; Artes/Esporte flexíveis por escola '
-            .'(ver AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesFlexiveisPorEscola()).'
+            '  Curso AC multisseriado; turmas com tipo 4 apenas. INEP: 31016 + 31001 + Artes/Esportes no cadastro.'
         );
     }
 }

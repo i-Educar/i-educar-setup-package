@@ -5,24 +5,27 @@ declare(strict_types=1);
 namespace iEducar\Packages\BuritiSetup\AmeliaRodriguesBa;
 
 use iEducar\Packages\BuritiSetup\Shared\AtividadesComplementaresInepCodigos;
+use iEducar\Packages\BuritiSetup\Shared\AtividadesComplementaresPreparacaoService;
 
 /**
- * Atividades complementares (Educacenso) — Ensino Fundamental — Amélia Rodrigues/BA.
+ * Atividades complementares — Amélia Rodrigues/BA (grade curricular municipal).
  *
- * Política da rede (4 componentes por turma EF com escolarização + AC):
- * - Acompanhamento pedagógico: Linguagens {@see AC_LINGUAGEM} (obrigatório)
- * - Acompanhamento pedagógico: Matemática {@see AC_MATEMATICA} (obrigatório)
- * - Uma atividade de Cultura/Artes (categoria 11xxx–19xxx — escola escolhe)
- * - Uma atividade de Esporte e Lazer (categoria 21xxx–22xxx — escola escolhe)
+ * Modelo: **curso dedicado** «Atividades Complementares», turmas **multisseriadas** por faixa etária,
+ * tipo de atendimento **somente** Atividade complementar (4), horários e dias definidos pela escola.
+ * Matrícula AC é **separada** da escolarização regular (EF).
  *
- * Códigos conforme {@see ieducar/intranet/educacenso_json/atividades_complementares.json}.
+ * Por turma AC (4 componentes INEP):
+ * - 31016 Linguagens e 31001 Matemática (obrigatórias na rede)
+ * - 1 Artes + 1 Esportes (escola escolhe no cadastro; catálogo abaixo)
  */
 final class AmeliaRodriguesBaAtividadesComplementaresFundamentalData
 {
-    /** Acompanhamento pedagógico: Linguagens (INEP: 31016 - Linguagens). */
+    public const CURSO_NOME = AtividadesComplementaresPreparacaoService::CURSO_NOME;
+
+    /** Acompanhamento pedagógico: Linguagens (INEP: 31016). */
     public const AC_LINGUAGEM = 31016;
 
-    /** Acompanhamento pedagógico: Matemática (INEP: 31001 - Matemática). */
+    /** Acompanhamento pedagógico: Matemática (INEP: 31001). */
     public const AC_MATEMATICA = 31001;
 
     public const ROTULO_LINGUAGEM = '31016 - Linguagens';
@@ -30,8 +33,20 @@ final class AmeliaRodriguesBaAtividadesComplementaresFundamentalData
     public const ROTULO_MATEMATICA = '31001 - Matemática';
 
     /**
-     * Obrigatórias em todas as turmas regulares do Ensino Fundamental.
+     * Faixas etárias do curso AC (séries para turma multisseriada — grade curricular municipal).
      *
+     * @return list<array{nm_serie: string, etapa_curso: int}>
+     */
+    public static function faixasEtarias(): array
+    {
+        return [
+            ['nm_serie' => 'Educação Infantil', 'etapa_curso' => 1],
+            ['nm_serie' => 'Anos iniciais', 'etapa_curso' => 2],
+            ['nm_serie' => 'Anos finais', 'etapa_curso' => 3],
+        ];
+    }
+
+    /**
      * @return list<int>
      */
     public static function atividadesObrigatoriasRede(): array
@@ -43,53 +58,26 @@ final class AmeliaRodriguesBaAtividadesComplementaresFundamentalData
     }
 
     /**
-     * Códigos INEP válidos para o componente flexível Artes (Cultura, Artes e Educação Patrimonial).
-     *
      * @return list<int>
      */
     public static function catalogoArtesInep(): array
     {
         return [
-            11002, // Canto coral
-            11006, // Banda
-            11011, // Iniciação musical
-            12003, // Desenho
-            12007, // Pintura
-            12010, // Fotografia
-            14001, // Teatro
-            14002, // Danças
-            15001, // Capoeira (patrimônio/cultura — não é esporte)
-            19999, // Outra categoria de Cultura, Artes e Educação Patrimonial
+            11002, 11006, 11011, 12003, 12007, 12010, 14001, 14002, 15001, 19999,
         ];
     }
 
     /**
-     * Códigos INEP válidos para o componente flexível Esportes (Esporte e Lazer / Recreação).
-     *
      * @return list<int>
      */
     public static function catalogoEsportesInep(): array
     {
         return [
-            21001, // Recreação (Brinquedoteca e Jogos)
-            22011, // Atletismo
-            22018, // Futebol
-            22019, // Futsal
-            22021, // Handebol
-            22028, // Voleibol
-            29999, // Outra categoria de Esporte e Lazer
+            21001, 22011, 22018, 22019, 22021, 22028, 29999,
         ];
     }
 
     /**
-     * Atividades flexíveis por escola (opcional para seed em lote de turmas já existentes).
-     *
-     * Na preparação pedagógica a escola **escolhe** Artes e Esportes ao cadastrar cada turma EF;
-     * o mapa abaixo só é necessário para `ieducar:atividades-complementares-ef --apenas-turmas`
-     * gravar as 4 AC automaticamente em turmas já criadas.
-     *
-     * Chave: `cod_escola`. Valores validados em {@see AtividadesComplementaresInepCodigos::montarConjuntoRede()}.
-     *
      * @return array<int, array{artes?: int, esportes?: int}>
      */
     public static function atividadesFlexiveisPorEscola(): array
@@ -98,8 +86,6 @@ final class AmeliaRodriguesBaAtividadesComplementaresFundamentalData
     }
 
     /**
-     * Valida mapa flexível da escola antes de aplicar na turma.
-     *
      * @param  array{artes?: int, esportes?: int}  $flex
      */
     public static function validarFlexiveisEscola(array $flex, int $codEscola): void
@@ -122,8 +108,6 @@ final class AmeliaRodriguesBaAtividadesComplementaresFundamentalData
     }
 
     /**
-     * Conjunto alvo INEP para uma turma EF da rede (sem códigos legados ou de outras categorias).
-     *
      * @param  array{artes?: int, esportes?: int}  $flex
      * @return list<int>
      */

@@ -11,15 +11,7 @@ use iEducar\Packages\BuritiSetup\Shared\AtividadesComplementaresFundamentalServi
 use Illuminate\Database\Seeder;
 
 /**
- * Atividades complementares do Ensino Fundamental — Amélia Rodrigues/BA.
- *
- * Rede (obrigatório em todas as turmas EF): Linguagem (31016) e Matemática (31001).
- * Artes e Esportes: opcionais por escola em {@see AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesFlexiveisPorEscola()}.
- *
- * Grava INEP nas turmas EF existentes (não cria turmas). A preparação de curso/regra roda antes, em
- * {@see AmeliaRodriguesBaAtividadesComplementaresPreparacaoSeeder}.
- *
- * Execução: `php artisan ieducar:setup amelia-rodrigues-ba` ou `ieducar:atividades-complementares-ef`.
+ * Ajusta turmas do curso Atividades Complementares (tipo 4 + INEP) — não cria turmas.
  */
 final class AmeliaRodriguesBaAtividadesComplementaresFundamentalSeeder extends Seeder
 {
@@ -36,32 +28,18 @@ final class AmeliaRodriguesBaAtividadesComplementaresFundamentalSeeder extends S
             return;
         }
 
+        $servico = new AtividadesComplementaresFundamentalService($this->command);
+        $anos = AmeliaRodriguesBaMunicipalData::ANOS_ATIVIDADES_COMPLEMENTARES;
         $flexiveis = AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesFlexiveisPorEscola();
-        foreach ($flexiveis as $codEscola => $flex) {
-            AmeliaRodriguesBaAtividadesComplementaresFundamentalData::validarFlexiveisEscola($flex, (int) $codEscola);
-        }
 
-        (new AtividadesComplementaresFundamentalService($this->command))->aplicarNasTurmas(
+        $servico->limparAcDeTurmasEnsinoFundamental($instituicoes, $anos);
+
+        $servico->aplicarNasTurmas(
             instituicaoIds: $instituicoes,
             atividadesObrigatorias: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesObrigatoriasRede(),
             flexiveisPorEscola: $flexiveis,
             conjuntoFechadoRede: true,
-            anosLetivos: AmeliaRodriguesBaMunicipalData::ANOS_ATIVIDADES_COMPLEMENTARES_EF,
-        );
-
-        $this->command?->line(
-            '  Reaplicar em produção corrige códigos legados no banco (ex.: 31002→31016) e remove inválidos das turmas já existentes.'
-        );
-
-        $this->command?->line('  Obrigatórias INEP: '.AmeliaRodriguesBaAtividadesComplementaresFundamentalData::ROTULO_LINGUAGEM
-            .' + '.AmeliaRodriguesBaAtividadesComplementaresFundamentalData::ROTULO_MATEMATICA);
-        $this->command?->line(
-            '  Artes (flexível, catálogo INEP): '
-            .implode(', ', array_map('strval', AmeliaRodriguesBaAtividadesComplementaresFundamentalData::catalogoArtesInep()))
-        );
-        $this->command?->line(
-            '  Esportes (flexível, catálogo INEP): '
-            .implode(', ', array_map('strval', AmeliaRodriguesBaAtividadesComplementaresFundamentalData::catalogoEsportesInep()))
+            anosLetivos: $anos,
         );
     }
 }

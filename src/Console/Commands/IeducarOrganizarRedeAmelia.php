@@ -61,7 +61,8 @@ final class IeducarOrganizarRedeAmelia extends Command
 
         $this->newLine();
         $linhas = [
-            ['Turmas EF — AC INEP corrigidas', (string) $resultado->turmasAcCorrigidas],
+            ['Turmas EF — AC indevida removida', (string) $resultado->turmasEfAcRemovidas],
+            ['Turmas curso AC — INEP corrigidas', (string) $resultado->turmasAcCorrigidas],
             ['Turmas — metadados/idades', (string) $resultado->turmasMetadadosCorrigidas],
         ];
 

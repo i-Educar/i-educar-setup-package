@@ -13,12 +13,9 @@ use iEducar\Packages\BuritiSetup\Shared\IeducarSetupContext;
 use Illuminate\Console\Command;
 
 /**
- * Prepara a rede de Amélia Rodrigues para cadastro de turmas AEE e AC no EF — sem criar turmas.
+ * Prepara a rede de Amélia Rodrigues para turmas AEE e curso AC dedicado — sem criar turmas.
  *
- * Política AC EF (4 componentes por turma, quando cadastrada):
- * - 31016 Linguagens e 31001 Matemática (obrigatórias)
- * - 1 Artes + 1 Esportes (escola escolhe no cadastro da turma; catálogo em
- *   {@see AmeliaRodriguesBaAtividadesComplementaresFundamentalData})
+ * AC: curso «Atividades Complementares», faixas etárias multisseriadas, matrícula separada do EF.
  */
 final class AmeliaRodriguesBaPreparacaoPedagogicaService
 {
@@ -77,34 +74,35 @@ final class AmeliaRodriguesBaPreparacaoPedagogicaService
         $resultado->aee = (new AeePreparacaoService($this->command))
             ->aplicar($instituicaoIds, $anos, $dryRun);
 
-        $this->command?->info('[Preparação pedagógica Amélia] 4/4 — Ensino Fundamental para AC INEP');
+        $this->command?->info('[Preparação pedagógica Amélia] 4/4 — Curso Atividades Complementares (faixas etárias)');
         $this->command?->line(sprintf(
-            '  Obrigatórias: %s + %s | Artes/Esportes: escola escolhe (%d + %d códigos no catálogo).',
+            '  Faixas: %s | INEP obrigatórias: %s + %s | Artes/Esportes no cadastro da turma.',
+            implode(', ', array_column(AmeliaRodriguesBaAtividadesComplementaresFundamentalData::faixasEtarias(), 'nm_serie')),
             AmeliaRodriguesBaAtividadesComplementaresFundamentalData::ROTULO_LINGUAGEM,
-            AmeliaRodriguesBaAtividadesComplementaresFundamentalData::ROTULO_MATEMATICA,
-            count(AmeliaRodriguesBaAtividadesComplementaresFundamentalData::catalogoArtesInep()),
-            count(AmeliaRodriguesBaAtividadesComplementaresFundamentalData::catalogoEsportesInep())
+            AmeliaRodriguesBaAtividadesComplementaresFundamentalData::ROTULO_MATEMATICA
         ));
 
-        $resultado->acFundamental = (new AtividadesComplementaresFundamentalService($this->command))
-            ->aplicarPreparacaoCursoInep(
-                instituicaoIds: $instituicaoIds,
-                anosLetivos: $anos,
-                dryRun: $dryRun,
-            );
+        $servicoAc = new AtividadesComplementaresFundamentalService($this->command);
+        $resultado->acFundamental = $servicoAc->aplicarPreparacaoCursoInep(
+            instituicaoIds: $instituicaoIds,
+            anosLetivos: $anos,
+            faixasEtarias: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::faixasEtarias(),
+            nomeCursoAc: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::CURSO_NOME,
+            dryRun: $dryRun,
+        );
+
+        if (!$dryRun) {
+            $servicoAc->limparAcDeTurmasEnsinoFundamental($instituicaoIds, $anos);
+        }
 
         if ($dryRun) {
             $this->command?->warn('[Preparação pedagógica Amélia] Modo simulação — nenhuma alteração gravada.');
         } else {
-            $this->command?->info('[Preparação pedagógica Amélia] Estrutura pronta para cadastro de turmas na intranet.');
-            $this->command?->line('  Turma EF + AC: Escola → Turmas → Novo | curso Ensino Fundamental + série');
-            $this->command?->line('  Tipo de atendimento (Censo): Curricular (0) + Atividade complementar (4)');
-            $this->command?->line(sprintf(
-                '  AC INEP obrigatórias: %s e %s; escolha 1 Artes + 1 Esportes no cadastro da turma.',
-                AmeliaRodriguesBaAtividadesComplementaresFundamentalData::ROTULO_LINGUAGEM,
-                AmeliaRodriguesBaAtividadesComplementaresFundamentalData::ROTULO_MATEMATICA
-            ));
-            $this->command?->line('  Turno, horários, etapas do ano e componentes curriculares BNCC: preencher na mesma tela.');
+            $this->command?->info('[Preparação pedagógica Amélia] Estrutura pronta para cadastro na intranet.');
+            $this->command?->line('  AC: Escola → Turmas → Novo | curso «'.AmeliaRodriguesBaAtividadesComplementaresFundamentalData::CURSO_NOME.'»');
+            $this->command?->line('  Marcar Multisseriada; tipo de atendimento: somente Atividade complementar (4)');
+            $this->command?->line('  Vincular faixa(s) etária(s) na tabela «Séries da turma»; horários e dias livres por escola');
+            $this->command?->line('  Matrícula AC separada da regular (EF) — ver guia de matrícula dupla');
         }
 
         return $resultado;

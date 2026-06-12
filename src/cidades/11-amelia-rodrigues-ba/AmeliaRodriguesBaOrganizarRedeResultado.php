@@ -10,6 +10,8 @@ final class AmeliaRodriguesBaOrganizarRedeResultado
 {
     public int $turmasAcCorrigidas = 0;
 
+    public int $turmasEfAcRemovidas = 0;
+
     public int $turmasMetadadosCorrigidas = 0;
 
     public ?ContinuidadeLetivaResultado $continuidade = null;

@@ -56,7 +56,7 @@ final class AmeliaRodriguesBaOrganizarRedeService
         (new AmeliaRodriguesBaRegrasCalendarioService($this->command))
             ->aplicar($instituicaoIds, $anoVigente, $dryRun);
 
-        $this->etapa('2/7 — Preparação AEE + AC (vínculos; não cria turmas)');
+        $this->etapa('2/7 — Preparação AEE + curso AC (vínculos; não cria turmas)');
         (new AmeliaRodriguesBaPreparacaoPedagogicaService($this->command))->aplicar(
             instituicaoIds: $instituicaoIds,
             sincronizarEscolasCsv: false,
@@ -83,15 +83,20 @@ final class AmeliaRodriguesBaOrganizarRedeService
             $this->etapa('4/7 — Deficiências e transtornos (padrão INEP)');
             (new DeficienciaTranstornoEducacensoSynchronizer($this->command))->sincronizar();
 
-            $this->etapa('5/7 — Correção de turmas EF (AC INEP: Linguagem + Matemática)');
-            $resultado->turmasAcCorrigidas = (new AtividadesComplementaresFundamentalService($this->command))
-                ->aplicarNasTurmas(
-                    instituicaoIds: $instituicaoIds,
-                    atividadesObrigatorias: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesObrigatoriasRede(),
-                    flexiveisPorEscola: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesFlexiveisPorEscola(),
-                    conjuntoFechadoRede: true,
-                    anosLetivos: [$anoVigente],
-                );
+            $servicoAc = new AtividadesComplementaresFundamentalService($this->command);
+
+            $this->etapa('5/7 — AC: limpar EF indevido e corrigir turmas do curso AC');
+            $resultado->turmasEfAcRemovidas = $servicoAc->limparAcDeTurmasEnsinoFundamental(
+                instituicaoIds: $instituicaoIds,
+                anosLetivos: [$anoVigente],
+            );
+            $resultado->turmasAcCorrigidas = $servicoAc->aplicarNasTurmas(
+                instituicaoIds: $instituicaoIds,
+                atividadesObrigatorias: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesObrigatoriasRede(),
+                flexiveisPorEscola: AmeliaRodriguesBaAtividadesComplementaresFundamentalData::atividadesFlexiveisPorEscola(),
+                conjuntoFechadoRede: true,
+                anosLetivos: [$anoVigente],
+            );
 
             $this->etapa('6/7 — Idades de referência e Educacenso nas turmas de '.$anoVigente);
             $meta = (new CadastroEscolarMetadadosService($this->command))->aplicarIdadesReferenciaAnoVigente(
@@ -113,8 +118,8 @@ final class AmeliaRodriguesBaOrganizarRedeService
             $this->command?->warn('Modo simulação: etapas 4–7 não executadas (alteram turmas/cadastros).');
         }
 
-        $resultado->avisos[] = 'Turmas existentes: apenas metadados/AC/tipo atendimento corrigidos; notas e enturmações preservadas.';
-        $resultado->avisos[] = 'Artes e Esportes (AC flexíveis): escolha no cadastro de cada turma EF (catálogo INEP municipal).';
+        $resultado->avisos[] = 'Turmas EF: apenas escolarização regular; AC no curso dedicado com turma multisseriada.';
+        $resultado->avisos[] = 'Horários e dias das turmas AC são definidos por cada escola (não padronizados na rede).';
 
         $this->command?->info('✅ Organização pedagógica da rede concluída.');
 

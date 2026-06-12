@@ -51,8 +51,11 @@ final class AmeliaRodriguesBaMunicipalData
      */
     public const ANOS_LETIVOS_VAZIOS = [2025];
 
-    /** Anos em que turmas EF recebem correção de atividades complementares INEP. */
-    public const ANOS_ATIVIDADES_COMPLEMENTARES_EF = [self::ANO_VIGENTE];
+    /** Anos letivos do curso Atividades Complementares (turmas multisseriadas). */
+    public const ANOS_ATIVIDADES_COMPLEMENTARES = [self::ANO_VIGENTE];
+
+    /** @deprecated Use {@see ANOS_ATIVIDADES_COMPLEMENTARES} */
+    public const ANOS_ATIVIDADES_COMPLEMENTARES_EF = self::ANOS_ATIVIDADES_COMPLEMENTARES;
 
     /**
      * Anos letivos para vínculos escola–curso/série (AEE, EF/AC, infantil) na preparação pedagógica.
@@ -70,8 +73,8 @@ final class AmeliaRodriguesBaMunicipalData
     }
 
     /**
-     * Atividades complementares EF (Educacenso): ver {@see AmeliaRodriguesBaAtividadesComplementaresFundamentalData}.
-     * Obrigatórias na rede: Linguagem (31016) e Matemática (31001). Artes e Esportes por escola.
+     * Atividades complementares (curso dedicado, turma multisseriada): ver
+     * {@see AmeliaRodriguesBaAtividadesComplementaresFundamentalData}.
      */
 
     /**
