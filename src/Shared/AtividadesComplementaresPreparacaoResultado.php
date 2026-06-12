@@ -14,6 +14,8 @@ final class AtividadesComplementaresPreparacaoResultado
 
     public int $regrasSerieAnoGarantidas = 0;
 
+    public int $disciplinasBnccGarantidas = 0;
+
     /** @var list<string> */
     public array $avisos = [];
 }

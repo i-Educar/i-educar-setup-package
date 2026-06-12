@@ -96,7 +96,15 @@ final class AmeliaRodriguesBaPreparacaoPedagogicaService
         if ($dryRun) {
             $this->command?->warn('[Preparação pedagógica Amélia] Modo simulação — nenhuma alteração gravada.');
         } else {
-            $this->command?->info('[Preparação pedagógica Amélia] Estrutura pronta. Cadastre turmas AEE/EF na intranet.');
+            $this->command?->info('[Preparação pedagógica Amélia] Estrutura pronta para cadastro de turmas na intranet.');
+            $this->command?->line('  Turma EF + AC: Escola → Turmas → Novo | curso Ensino Fundamental + série');
+            $this->command?->line('  Tipo de atendimento (Censo): Curricular (0) + Atividade complementar (4)');
+            $this->command?->line(sprintf(
+                '  AC INEP obrigatórias: %s e %s; escolha 1 Artes + 1 Esportes no cadastro da turma.',
+                AmeliaRodriguesBaAtividadesComplementaresFundamentalData::ROTULO_LINGUAGEM,
+                AmeliaRodriguesBaAtividadesComplementaresFundamentalData::ROTULO_MATEMATICA
+            ));
+            $this->command?->line('  Turno, horários, etapas do ano e componentes curriculares BNCC: preencher na mesma tela.');
         }
 
         return $resultado;

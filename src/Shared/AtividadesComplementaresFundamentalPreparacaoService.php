@@ -9,7 +9,7 @@ use App\Models\LegacyEvaluationRule;
 use App\Models\LegacyGrade;
 use App\Models\LegacySchool;
 use App\Models\LegacySchoolCourse;
-use App\Models\LegacySchoolGrade;
+use App\Models\LegacySchoolAcademicYear;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -102,10 +102,26 @@ final class AtividadesComplementaresFundamentalPreparacaoService
                     ->get();
 
                 foreach ($escolas as $escola) {
+                    $codEscola = (int) $escola->cod_escola;
+
                     if (!$dryRun) {
-                        LegacySchoolCourse::query()->updateOrCreate(
+                        foreach ($anosLetivos as $ano) {
+                            LegacySchoolAcademicYear::query()->firstOrCreate(
+                                [
+                                    'ref_cod_escola' => $codEscola,
+                                    'ano' => $ano,
+                                ],
+                                [
+                                    'ref_usuario_cad' => self::USUARIO_CAD,
+                                    'andamento' => LegacySchoolAcademicYear::IN_PROGRESS,
+                                    'ativo' => 1,
+                                ]
+                            );
+                        }
+
+                        DB::table('pmieducar.escola_curso')->updateOrInsert(
                             [
-                                'ref_cod_escola' => $escola->cod_escola,
+                                'ref_cod_escola' => $codEscola,
                                 'ref_cod_curso' => $curso->cod_curso,
                             ],
                             [
@@ -120,14 +136,15 @@ final class AtividadesComplementaresFundamentalPreparacaoService
 
                     foreach ($series as $grade) {
                         if (!$dryRun) {
-                            LegacySchoolGrade::query()->updateOrCreate(
+                            DB::table('pmieducar.escola_serie')->updateOrInsert(
                                 [
-                                    'ref_cod_escola' => $escola->cod_escola,
+                                    'ref_cod_escola' => $codEscola,
                                     'ref_cod_serie' => $grade->cod_serie,
                                 ],
                                 [
                                     'ref_usuario_cad' => self::USUARIO_CAD,
                                     'data_cadastro' => now(),
+                                    'ativo' => 1,
                                     'anos_letivos' => $anosPg,
                                 ]
                             );
@@ -155,12 +172,18 @@ final class AtividadesComplementaresFundamentalPreparacaoService
             }
         }
 
+        if (!$dryRun) {
+            $resultado->disciplinasBnccGarantidas = (new EscolaFundamentalBnccGarantidorService($this->command))
+                ->garantir($instituicaoIds, $anosLetivos);
+        }
+
         $this->command?->info(sprintf(
-            '[AC EF preparação] Cursos EF: %d | escola/curso: %d | escola/série: %d | regra/série/ano: %d (anos %s).',
+            '[AC EF preparação] Cursos EF: %d | escola/curso: %d | escola/série: %d | regra/série/ano: %d | disciplinas: %d (anos %s).',
             $resultado->cursosFundamentalEncontrados,
             $resultado->escolaCursoGarantidos,
             $resultado->escolaSerieGarantidos,
             $resultado->regrasSerieAnoGarantidas,
+            $resultado->disciplinasBnccGarantidas,
             implode(', ', array_map('strval', $anosLetivos))
         ));
 
