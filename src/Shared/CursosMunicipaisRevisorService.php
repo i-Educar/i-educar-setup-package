@@ -149,9 +149,7 @@ final class CursosMunicipaisRevisorService
     {
         $migrados = 0;
 
-        $migrados += DB::table('pmieducar.escola_curso')
-            ->where('ref_cod_curso', $codDuplicata)
-            ->update(['ref_cod_curso' => $codKeeper]);
+        $migrados += $this->migrarEscolaCurso($codDuplicata, $codKeeper);
 
         $seriesDuplicata = LegacyGrade::query()
             ->where('ref_cod_curso', $codDuplicata)
@@ -162,7 +160,8 @@ final class CursosMunicipaisRevisorService
             ->pluck('cod_serie', 'nm_serie');
 
         foreach ($seriesDuplicata as $nomeSerie => $codSerieDup) {
-            $codSerieKeeper = $seriesKeeper[$nomeSerie] ?? null;
+            $codSerieKeeper = $this->resolverSerieKeeper((string) $nomeSerie, $seriesKeeper);
+
             if ($codSerieKeeper === null) {
                 LegacyGrade::query()
                     ->where('cod_serie', $codSerieDup)
@@ -170,11 +169,13 @@ final class CursosMunicipaisRevisorService
                 $codSerieKeeper = (int) $codSerieDup;
             }
 
-            $migrados += DB::table('pmieducar.escola_serie')
-                ->where('ref_cod_serie', $codSerieDup)
-                ->update(['ref_cod_serie' => $codSerieKeeper]);
+            $migrados += $this->migrarEscolaSerie((int) $codSerieDup, $codSerieKeeper);
 
             $migrados += DB::table('pmieducar.turma')
+                ->where('ref_ref_cod_serie', $codSerieDup)
+                ->update(['ref_ref_cod_serie' => $codSerieKeeper]);
+
+            $migrados += DB::table('pmieducar.matricula')
                 ->where('ref_ref_cod_serie', $codSerieDup)
                 ->update(['ref_ref_cod_serie' => $codSerieKeeper]);
 
@@ -189,7 +190,152 @@ final class CursosMunicipaisRevisorService
             ->where('ref_cod_curso', $codDuplicata)
             ->update(['ref_cod_curso' => $codKeeper]);
 
+        $migrados += DB::table('pmieducar.matricula')
+            ->where('ref_cod_curso', $codDuplicata)
+            ->update(['ref_cod_curso' => $codKeeper]);
+
         return $migrados;
+    }
+
+    private function migrarEscolaCurso(int $codDuplicata, int $codKeeper): int
+    {
+        $migrados = 0;
+
+        $vinculos = DB::table('pmieducar.escola_curso')
+            ->where('ref_cod_curso', $codDuplicata)
+            ->get();
+
+        foreach ($vinculos as $vinculo) {
+            $codEscola = (int) $vinculo->ref_cod_escola;
+
+            $keeper = DB::table('pmieducar.escola_curso')
+                ->where('ref_cod_escola', $codEscola)
+                ->where('ref_cod_curso', $codKeeper)
+                ->first();
+
+            if ($keeper !== null) {
+                DB::table('pmieducar.escola_curso')
+                    ->where('ref_cod_escola', $codEscola)
+                    ->where('ref_cod_curso', $codKeeper)
+                    ->update([
+                        'ativo' => max((int) $keeper->ativo, (int) $vinculo->ativo) ?: 1,
+                        'anos_letivos' => $this->mesclarAnosLetivos($keeper->anos_letivos, $vinculo->anos_letivos),
+                    ]);
+
+                DB::table('pmieducar.escola_curso')
+                    ->where('ref_cod_escola', $codEscola)
+                    ->where('ref_cod_curso', $codDuplicata)
+                    ->delete();
+            } else {
+                DB::table('pmieducar.escola_curso')
+                    ->where('ref_cod_escola', $codEscola)
+                    ->where('ref_cod_curso', $codDuplicata)
+                    ->update(['ref_cod_curso' => $codKeeper]);
+            }
+
+            $migrados++;
+        }
+
+        return $migrados;
+    }
+
+    private function migrarEscolaSerie(int $codSerieDup, int $codSerieKeeper): int
+    {
+        if ($codSerieDup === $codSerieKeeper) {
+            return 0;
+        }
+
+        $migrados = 0;
+
+        $vinculos = DB::table('pmieducar.escola_serie')
+            ->where('ref_cod_serie', $codSerieDup)
+            ->get();
+
+        foreach ($vinculos as $vinculo) {
+            $codEscola = (int) $vinculo->ref_cod_escola;
+
+            $keeper = DB::table('pmieducar.escola_serie')
+                ->where('ref_cod_escola', $codEscola)
+                ->where('ref_cod_serie', $codSerieKeeper)
+                ->first();
+
+            if ($keeper !== null) {
+                DB::table('pmieducar.escola_serie')
+                    ->where('ref_cod_escola', $codEscola)
+                    ->where('ref_cod_serie', $codSerieKeeper)
+                    ->update([
+                        'ativo' => max((int) $keeper->ativo, (int) $vinculo->ativo) ?: 1,
+                        'anos_letivos' => $this->mesclarAnosLetivos($keeper->anos_letivos, $vinculo->anos_letivos),
+                    ]);
+
+                DB::table('pmieducar.escola_serie')
+                    ->where('ref_cod_escola', $codEscola)
+                    ->where('ref_cod_serie', $codSerieDup)
+                    ->delete();
+            } else {
+                DB::table('pmieducar.escola_serie')
+                    ->where('ref_cod_escola', $codEscola)
+                    ->where('ref_cod_serie', $codSerieDup)
+                    ->update(['ref_cod_serie' => $codSerieKeeper]);
+            }
+
+            $migrados++;
+        }
+
+        return $migrados;
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<string, int>  $seriesKeeper
+     */
+    private function resolverSerieKeeper(string $nomeSerie, $seriesKeeper): ?int
+    {
+        if ($seriesKeeper->has($nomeSerie)) {
+            return (int) $seriesKeeper[$nomeSerie];
+        }
+
+        $chaveDup = $this->normalizarChave($nomeSerie);
+        foreach ($seriesKeeper as $nomeKeeper => $codSerieKeeper) {
+            if ($this->normalizarChave((string) $nomeKeeper) === $chaveDup) {
+                return (int) $codSerieKeeper;
+            }
+        }
+
+        // Curso com série única no keeper (ex.: AEE com nomes diferentes entre duplicatas).
+        if ($seriesKeeper->count() === 1) {
+            return (int) $seriesKeeper->first();
+        }
+
+        return null;
+    }
+
+    private function mesclarAnosLetivos(mixed $atual, mixed $novo): string
+    {
+        $merged = array_values(array_unique(array_merge(
+            $this->parsePgIntArray($atual),
+            $this->parsePgIntArray($novo)
+        )));
+        sort($merged);
+
+        return '{'.implode(',', $merged).'}';
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function parsePgIntArray(mixed $value): array
+    {
+        if ($value === null || $value === '') {
+            return [];
+        }
+
+        $str = is_string($value) ? trim($value, '{}') : (string) $value;
+
+        if ($str === '') {
+            return [];
+        }
+
+        return array_map('intval', explode(',', $str));
     }
 
     private function pontuacaoKeeper(LegacyCourse $curso): int
