@@ -7,10 +7,11 @@ use App\Models\LegacyGrade;
 use App\Models\LegacySchool;
 use Database\Seeders\SeederMaster;
 use iEducar\Packages\BuritiSetup\IeducarSetupProfiles;
-use iEducar\Packages\BuritiSetup\Shared\EducacaoInfantilSetupPadrao;
 use iEducar\Packages\BuritiSetup\Shared\EducacaoInfantilInstituicaoResolver;
+use iEducar\Packages\BuritiSetup\Shared\EducacaoInfantilSetupPadrao;
 use iEducar\Packages\BuritiSetup\Shared\IeducarSetupContext;
 use iEducar\Packages\BuritiSetup\Shared\SetupCadastroComumService;
+use iEducar\Packages\BuritiSetup\Shared\SetupPosExecucaoService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
@@ -21,6 +22,11 @@ class IeducarSetup extends Command
                             {cidade-uf=default-br : Slug cidade-UF (ex.: default-br, itamari-ba, formosa-do-rio-preto-ba, saubara-ba, central-ba, tanquinho-ba, taperoa-ba, jaguaripe-ba, amelia-rodrigues-ba, milagres-ba, muniz-ferreira-ba)}
                             {--skip-master : Não executa o SeederMaster (apenas os seeders municipais do perfil)}
                             {--infantil= : Padrão infantil: bercario-g1-g5 (padrão, 6 etapas) ou bncc-4-etapas; alias: grupos-5-creche-pre}
+                            {--skip-auditoria : Não executa a auditoria de cursos/fluxo ao final}
+                            {--skip-tipo-boletim : Não define tipo_boletim nas turmas ao final}
+                            {--auditoria-sem-corrigir : Auditoria final apenas relata problemas (sem correção automática)}
+                            {--dry-run : Simula auditoria e tipo_boletim sem gravar alterações}
+                            {--ano= : Ano letivo para auditoria e tipo_boletim (padrão: ano corrente)}
                             {--force-production : Permite execução em APP_ENV=production (use com extremo cuidado)}';
 
     protected $description = 'Configura o i-Educar por perfil cidade-UF: padrão nacional (default-br) + rotinas municipais opcionais';
@@ -118,6 +124,19 @@ class IeducarSetup extends Command
 
         $this->exibirRelatorio($executionTime);
 
+        $anoPosExecucao = $this->option('ano') !== null && $this->option('ano') !== ''
+            ? (int) $this->option('ano')
+            : (int) date('Y');
+
+        (new SetupPosExecucaoService($this))->aplicar(
+            instituicaoIds: EducacaoInfantilInstituicaoResolver::ids(),
+            anoLetivo: $anoPosExecucao,
+            executarAuditoria: !(bool) $this->option('skip-auditoria'),
+            corrigirAuditoria: !(bool) $this->option('auditoria-sem-corrigir'),
+            executarTipoBoletim: !(bool) $this->option('skip-tipo-boletim'),
+            dryRun: (bool) $this->option('dry-run'),
+        );
+
         return 0;
     }
 
@@ -136,14 +155,14 @@ class IeducarSetup extends Command
             $this->line('----------------------------------------');
             $this->line("🏫 Escolas configuradas:   {$schools}");
             $this->line("📘 Cursos criados:         {$courses}");
-            $this->line("📚 Turmas geradas:         {$grades}");
+            $this->line("📚 Séries cadastradas:     {$grades}");
             $this->line('');
             $this->line("   ➡ Educação Infantil:    {$infantil}");
             $this->line("   ➡ Ensino Fundamental:   {$fundamental}");
             $this->line("   ➡ Ensino Médio:         {$medio}");
             $this->line('----------------------------------------');
             $this->line("⏱ Tempo total de execução: {$executionTime} segundos");
-            $this->line('Agora o sistema está pronto para matrícula!');
+            $this->line('Setup concluído. Revise turmas, cadastro Educacenso e relatórios antes de matricular.');
 
             Log::channel('daily')->info('Relatório final', [
                 'schools' => $schools,

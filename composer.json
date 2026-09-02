@@ -1,7 +1,7 @@
 {
     "name": "buriti/i-educar-setup-package",
     "description": "Comandos ieducar:setup e ieducar:matriculas com perfis municipais (slug) para o i-Educar.",
-    "version": "1.6.6",
+    "version": "1.7.0",
     "type": "library",
     "license": "GPL-2.0-or-later",
     "keywords": [
@@ -17,7 +17,7 @@
     ],
     "require": {
         "php": ">=8.3",
-        "illuminate/support": "^11.0|^12.0"
+        "illuminate/support": "^11.0|^12.0|^13.0"
     },
     "autoload": {
         "files": [
@@ -59,7 +59,8 @@
         "ieducar": {
             "compatible": [
                 "2.10",
-                "2.11"
+                "2.11",
+                "2.12"
             ]
         }
     },

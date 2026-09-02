@@ -7,7 +7,9 @@ Pacote Laravel para o [i-Educar](https://github.com/portabilis/i-educar) que dis
 
 O setup municipal **não cria turmas** de Educação Infantil nem de outros cursos — apenas **AEE** (via `AeeSeeder` do app). A infantil configura séries, sequência e vínculos escola/série/disciplina.
 
-Compatível com i-Educar **2.10** e **2.11** (PHP **8.3+**, Laravel **11/12**).
+Compatível com i-Educar **2.10**, **2.11** e **2.12** (PHP **8.3+**, Laravel **11/12/13**).
+
+Desde a **v1.7**, o `ieducar:setup` executa por padrão **auditoria de cursos** (com correção) e define **`tipo_boletim`** nas turmas ao final. Para um perfil genérico sem cidades reais, use o pacote [`buriti/i-educar-setup-municipio-base-package`](../i-educar-setup-municipio-base-package).
 
 ## Licença
 

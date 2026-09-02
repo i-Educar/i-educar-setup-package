@@ -138,6 +138,7 @@ Configura o i-Educar por **perfil municipal**.
 2. **`SetupCadastroComumService`** (pós-master): padrão infantil (`--infantil`), metadados (infantil + fundamental), revisão de sequência MEC **só infantil e fundamental**, e `GerarSequenciaEnturmacaoCursosSeeder`. No **`ConfiguracaoEscolarSeeder`**, o **Ensino Médio** fica apenas como **curso** (sem séries, vínculos escola-série nem sequência); use `ieducar:ensino-medio` quando a rede for ofertar o médio.
 3. **Seeders municipais** do slug, na ordem de `extra_seeders`.
 4. Relatório final (contagens) + log no canal `daily`.
+5. **Auditoria** (`CursosFluxoAuditoriaService` com correção) e **`tipo_boletim`** nas turmas sem modelo (`TipoBoletimTurmasService`), salvo `--skip-auditoria` / `--skip-tipo-boletim`.
 
 Perfis com `MunicipalSetupSupport` repetem o passo 2 após `ConfiguracaoEscolarSeeder` / AEE (com ano letivo municipal quando informado).
 
@@ -161,7 +162,12 @@ php artisan ieducar:setup {cidade-uf=default-br}
 | Opção | Efeito |
 |-------|--------|
 | `--skip-master` | Não roda `SeederMaster` nem cadastro comum pós-master; só seeders municipais |
-| `--infantil=` | `grupos-5-creche-pre` ou `bncc-4-etapas` |
+| `--infantil=` | `bercario-g1-g5` ou `bncc-4-etapas` |
+| `--skip-auditoria` | Não executa auditoria de cursos ao final |
+| `--skip-tipo-boletim` | Não define `tipo_boletim` nas turmas ao final |
+| `--auditoria-sem-corrigir` | Auditoria final só relata (sem correção automática) |
+| `--dry-run` | Simula auditoria e tipo_boletim sem gravar |
+| `--ano=` | Ano letivo para auditoria e tipo_boletim (padrão: ano corrente) |
 | `--force-production` | Permite execução com `APP_ENV=production` |
 
 ### Códigos de saída
