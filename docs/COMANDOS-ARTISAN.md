@@ -58,6 +58,28 @@ Definição em código: `iEducar\Packages\BuritiSetup\IeducarSetupProfiles`.
 
 Slug inválido: o comando lista todos os slugs de `IeducarSetupProfiles::slugs()` e retorna código **1**.
 
+### Multi-tenant
+
+Com `APP_MULTI_TENANT=true`, `ieducar:setup` e `ieducar:acessos` chamam `SetupTenantGuard` antes de qualquer seed:
+
+| Conferência | Se falhar |
+|-------------|-----------|
+| `--database` ou `DB_CONNECTION` existe | Para: conexão desconhecida |
+| Essa conexão está em `config/tenants.catalog` | Para: base sem vínculo de município |
+| `slug` do catálogo (ou cidade + UF) é o argumento | Para: slug de outro município. `default-br` não exige essa igualdade |
+| `pmieducar.instituicao` existe | Para: rode o migrate nesta conexão |
+| Instituição já gravada é outro município | Para: não sobrescreve a rede. Cidade ainda genérica não bloqueia |
+| `current_database()` é o `database` da conexão | Para: a conexão não abriu o banco configurado |
+
+Os seeds saem com `--database` dessa conexão. A conexão padrão do processo também passa a ser ela, para o seed interno não cair no banco do `.env`.
+
+```bash
+DB_CONNECTION=sao_jose php artisan ieducar:setup sao-jose-sc --database=sao_jose
+DB_CONNECTION=sao_jose php artisan ieducar:acessos sao-jose-sc --database=sao_jose
+```
+
+Sem multi-tenant, a conferência de catálogo não roda. O comando usa a conexão atual.
+
 ---
 
 ## Slugs de Educação Infantil (`--infantil`)

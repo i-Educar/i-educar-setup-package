@@ -15,6 +15,8 @@ use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\MunizFerreiraBaSmeApoioU
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\SaubaraBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\TanquinhoBaSmeApoioUsersSeeder;
 use iEducar\Packages\BuritiSetup\IeducarSetupProfiles;
+use iEducar\Packages\BuritiSetup\Shared\SetupOnWrongDatabase;
+use iEducar\Packages\BuritiSetup\Shared\SetupTenantGuard;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
@@ -30,6 +32,7 @@ final class IeducarAcessos extends Command
     protected $signature = 'ieducar:acessos
                             {cidade-uf : Slug cidade-UF (ex.: central-ba, saubara-ba)}
                             {--with-perfis : (legado) Mantido por compatibilidade; os perfis são executados sempre}
+                            {--database= : Conexão do município. No multi-tenant precisa ser a do slug}
                             {--force-production : Permite execução em APP_ENV=production (use com extremo cuidado)}';
 
     protected $description = 'Garante tipos de usuário municipal e cria/atualiza usuários quando o perfil tiver seeders de acessos';
@@ -54,6 +57,14 @@ final class IeducarAcessos extends Command
 
         IeducarSetupProfiles::setActiveSlug($cidadeUf);
 
+        try {
+            $connection = SetupTenantGuard::pin($cidadeUf);
+        } catch (SetupOnWrongDatabase $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
+
         $seeders = $this->accessSeedersForSlug($cidadeUf);
 
         $this->info("🔐 Garantindo tipos de usuário e acessos para o perfil {$cidadeUf}...");
@@ -65,7 +76,7 @@ final class IeducarAcessos extends Command
         try {
             // Tipos de usuário municipais (SME — Relatórios, SME — Apoio, Secretaria, etc.): globais à rede,
             // não dependem do slug; devem existir antes de qualquer seeder de usuários.
-            $this->call('db:seed', ['--class' => PerfisUsuariosMunicipioSeeder::class, '--force' => true]);
+            $this->call('db:seed', SetupTenantGuard::seed(PerfisUsuariosMunicipioSeeder::class, $connection));
 
             if ($seeders === []) {
                 $this->warn("Perfil {$cidadeUf}: nenhum seeder de usuários (contas) configurado — apenas os tipos de usuário municipal foram garantidos.");
@@ -74,7 +85,7 @@ final class IeducarAcessos extends Command
             }
 
             foreach ($seeders as $seederClass) {
-                $this->call('db:seed', ['--class' => $seederClass, '--force' => true]);
+                $this->call('db:seed', SetupTenantGuard::seed($seederClass, $connection));
             }
         } catch (\Throwable $e) {
             $this->error('❌ Erro ao gerar acessos: ' . $e->getMessage());

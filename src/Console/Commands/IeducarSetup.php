@@ -11,7 +11,9 @@ use iEducar\Packages\BuritiSetup\Shared\EducacaoInfantilInstituicaoResolver;
 use iEducar\Packages\BuritiSetup\Shared\EducacaoInfantilSetupPadrao;
 use iEducar\Packages\BuritiSetup\Shared\IeducarSetupContext;
 use iEducar\Packages\BuritiSetup\Shared\SetupCadastroComumService;
+use iEducar\Packages\BuritiSetup\Shared\SetupOnWrongDatabase;
 use iEducar\Packages\BuritiSetup\Shared\SetupPosExecucaoService;
+use iEducar\Packages\BuritiSetup\Shared\SetupTenantGuard;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Log;
@@ -27,6 +29,7 @@ class IeducarSetup extends Command
                             {--auditoria-sem-corrigir : Auditoria final apenas relata problemas (sem correção automática)}
                             {--dry-run : Simula auditoria e tipo_boletim sem gravar alterações}
                             {--ano= : Ano letivo para auditoria e tipo_boletim (padrão: ano corrente)}
+                            {--database= : Conexão do município. No multi-tenant precisa ser a do slug}
                             {--force-production : Permite execução em APP_ENV=production (use com extremo cuidado)}';
 
     protected $description = 'Configura o i-Educar por perfil cidade-UF: padrão nacional (default-br) + rotinas municipais opcionais';
@@ -51,6 +54,14 @@ class IeducarSetup extends Command
 
         $profile = $profiles[$cidadeUf];
         IeducarSetupProfiles::setActiveSlug($cidadeUf);
+
+        try {
+            $connection = SetupTenantGuard::pin($cidadeUf);
+        } catch (SetupOnWrongDatabase $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
 
         try {
             $padraoInfantil = EducacaoInfantilSetupPadrao::resolve(
@@ -93,7 +104,7 @@ class IeducarSetup extends Command
 
         try {
             if (!$skipMaster) {
-                $this->call('db:seed', ['--class' => SeederMaster::class, '--force' => true]);
+                $this->call('db:seed', SetupTenantGuard::seed(SeederMaster::class, $connection));
                 // Infantil (padrão), metadados (idades/Educacenso/vínculos) e sequência de enturmação — comum a novas cidades.
                 (new SetupCadastroComumService($this))->aplicar(
                     instituicaoIds: EducacaoInfantilInstituicaoResolver::ids(),
@@ -103,7 +114,7 @@ class IeducarSetup extends Command
             }
 
             foreach ($extra as $seederClass) {
-                $this->call('db:seed', ['--class' => $seederClass, '--force' => true]);
+                $this->call('db:seed', SetupTenantGuard::seed($seederClass, $connection));
                 $bar->advance();
                 Log::channel('daily')->info('Seeder municipal executado', [
                     'cidade_uf' => $cidadeUf,

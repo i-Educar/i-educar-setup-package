@@ -11,6 +11,8 @@ Compatível com i-Educar **2.10**, **2.11** e **2.12** (PHP **8.3+**, Laravel **
 
 Desde a **v1.7**, o `ieducar:setup` executa por padrão **auditoria de cursos** (com correção) e define **`tipo_boletim`** nas turmas ao final. Para um perfil genérico sem cidades reais, use o pacote [`buriti/i-educar-setup-municipio-base-package`](../i-educar-setup-municipio-base-package).
 
+Com `APP_MULTI_TENANT=true`, `ieducar:setup` e `ieducar:acessos` só seguem se o slug for o da conexão atual. Detalhe em [`docs/COMANDOS-ARTISAN.md`](docs/COMANDOS-ARTISAN.md).
+
 ## Licença
 
 Este pacote é distribuído sob os termos da **GNU General Public License v2.0 ou posterior**. Veja o arquivo [`LICENSE`](LICENSE).

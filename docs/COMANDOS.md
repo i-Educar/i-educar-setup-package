@@ -35,6 +35,7 @@ Alternativa no `.env`: `IEDUCAR_SETUP_INFANTIL_PADRAO=bncc-4-etapas`
 ### Comportamento
 
 - Slug inválido: o comando termina com código **1** e lista os slugs disponíveis.
+- Com `APP_MULTI_TENANT=true`, o slug precisa ser o da conexão atual (`slug` do catálogo, ou cidade + UF). Base de outro município, conexão fora do catálogo ou banco ainda sem `pmieducar.instituicao` interrompem o comando antes do seed. Use `DB_CONNECTION` e `--database` iguais. `default-br` só exige que a conexão esteja no catálogo.
 - Em `APP_ENV=production`, o comando **recusa** por padrão. Use `--force-production` apenas se você tem certeza do impacto no banco.
 - Ao final, exibe um resumo (contagens de escolas, cursos, séries/turmas por modalidade) e grava logs no canal `daily`, se configurado.
 
