@@ -10,12 +10,12 @@ use App\Models\LegacyDisciplineAcademicYear;
 use App\Models\LegacyEvaluationRule;
 use App\Models\LegacyEvaluationRuleGradeYear;
 use App\Models\LegacyGrade;
+use App\Models\LegacyGradeSequence;
 use App\Models\LegacyKnowledgeArea;
 use App\Models\LegacySchool;
 use App\Models\LegacySchoolClass;
 use App\Models\LegacySchoolCourse;
 use App\Models\LegacySchoolGrade;
-use App\Models\LegacySequenceGrade;
 use Database\Seeders\AreaConhecimentoBnccSeeder;
 use Illuminate\Console\Command;
 /**
@@ -281,7 +281,7 @@ final class EducacaoInfantilConfigurator
     private function garantirSequenciaEnturmacao(array $series): void
     {
         for ($i = 0, $n = count($series); $i < $n - 1; $i++) {
-            LegacySequenceGrade::query()->updateOrCreate(
+            LegacyGradeSequence::query()->updateOrCreate(
                 [
                     'ref_serie_origem' => $series[$i]->cod_serie,
                     'ref_serie_destino' => $series[$i + 1]->cod_serie,
