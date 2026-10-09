@@ -7,6 +7,7 @@ use App\Models\LegacyGrade;
 use App\Models\LegacySchool;
 use Database\Seeders\SeederMaster;
 use iEducar\Packages\BuritiSetup\IeducarSetupProfiles;
+use iEducar\Packages\BuritiSetup\Database\Seeders\Setup\CidadeModeloSeeder;
 use iEducar\Packages\BuritiSetup\Shared\EducacaoInfantilInstituicaoResolver;
 use iEducar\Packages\BuritiSetup\Shared\EducacaoInfantilSetupPadrao;
 use iEducar\Packages\BuritiSetup\Shared\IeducarSetupContext;
@@ -92,7 +93,8 @@ class IeducarSetup extends Command
 
         $extra = $profile['extra_seeders'] ?? [];
         $skipMaster = (bool) $this->option('skip-master');
-        $steps = ($skipMaster ? 0 : 1) + count($extra);
+        $cidadeModelo = $cidadeUf === SetupTenantGuard::SLUG_PADRAO_NACIONAL;
+        $steps = ($cidadeModelo ? 1 : 0) + ($skipMaster ? 0 : 1) + count($extra);
         if ($steps === 0) {
             $this->warn('Nada a executar (skip-master sem seeders municipais).');
 
@@ -103,6 +105,11 @@ class IeducarSetup extends Command
         $bar->start();
 
         try {
+            if ($cidadeModelo) {
+                $this->call('db:seed', SetupTenantGuard::seed(CidadeModeloSeeder::class, $connection));
+                $bar->advance();
+            }
+
             if (!$skipMaster) {
                 $this->call('db:seed', SetupTenantGuard::seed(SeederMaster::class, $connection));
                 // Infantil (padrão), metadados (idades/Educacenso/vínculos) e sequência de enturmação — comum a novas cidades.

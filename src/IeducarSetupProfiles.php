@@ -43,7 +43,7 @@ final class IeducarSetupProfiles
         return [
             'default-br' => [
                 'label' => 'Padrão Brasil (genérico)',
-                'description' => 'Cadastros nacionais BNCC, calendário, benefícios, transferências, etc.',
+                'description' => 'Cidade modelo Modelópolis, logomarca própria e cadastros nacionais BNCC.',
                 'extra_seeders' => [],
             ],
             'belem-pa' => [
