@@ -13,6 +13,16 @@ Desde a **v1.7**, o `ieducar:setup` executa por padrão **auditoria de cursos** 
 
 Com `APP_MULTI_TENANT=true`, `ieducar:setup` e `ieducar:acessos` só seguem se o slug for o da conexão atual. Detalhe em [`docs/COMANDOS-ARTISAN.md`](docs/COMANDOS-ARTISAN.md).
 
+## Compatibilidade
+
+| Produto | Versão |
+| --- | --- |
+| **i-Educar** | **2.12.x** (min. 2.12.0) |
+| **i-Diário** | Portabilis i-Diário (espelho Laguna) via API/SSO do core |
+| Pacote | `1.8.0` |
+
+Declarado em `composer.json` → `extra.ieducar` e `extra.idiario`.
+
 ## Licença
 
 Este pacote é distribuído sob os termos da **GNU General Public License v2.0 ou posterior**. Veja o arquivo [`LICENSE`](LICENSE).

@@ -63,11 +63,24 @@ final class LogomarcaModelo
         foreach ($destinos as $caminho) {
             $pasta = dirname($caminho);
 
-            if (!is_dir($pasta) && !mkdir($pasta, 0775, true) && !is_dir($pasta)) {
+            // Symlink quebrado (ex.: Reports → /var/www/...) — não tenta mkdir.
+            if (is_link($pasta) && !is_dir($pasta)) {
                 continue;
             }
 
-            file_put_contents($caminho, $binario);
+            if (!is_dir($pasta)) {
+                try {
+                    if (!mkdir($pasta, 0775, true) && !is_dir($pasta)) {
+                        continue;
+                    }
+                } catch (\Throwable) {
+                    continue;
+                }
+            }
+
+            if (@file_put_contents($caminho, $binario) === false) {
+                continue;
+            }
             $gravados[] = $caminho;
         }
 
