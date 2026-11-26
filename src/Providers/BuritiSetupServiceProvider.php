@@ -29,30 +29,26 @@ class BuritiSetupServiceProvider extends ServiceProvider
         if (is_readable($tipoBoletimCompat)) {
             require_once $tipoBoletimCompat;
         }
-    }
 
-    public function boot(): void
-    {
-        if ($this->app->runningInConsole()) {
-            $this->commands([
-                IeducarSetup::class,
-                IeducarInfantilPadrao::class,
-                IeducarAcessos::class,
-                IeducarMatriculas::class,
-                IeducarSequenciaEnturmacao::class,
-                IeducarCadastroMetadados::class,
-                IeducarSequenciaEnturmacaoRevisar::class,
-                IeducarEnsinoMedio::class,
-                IeducarEja::class,
-                IeducarContinuidadeLetiva::class,
-                IeducarIdadesReferencia::class,
-                IeducarAtividadesComplementaresFundamental::class,
-                IeducarSecretariaEscolarAmelia::class,
-                IeducarPreparacaoPedagogicaAmelia::class,
-                IeducarOrganizarRedeAmelia::class,
-                IeducarLimparSeriesSufixoAno::class,
-                IeducarRevisarCursosFluxo::class,
-            ]);
-        }
+        // Fora de runningInConsole(): o check do Ambiente Laguna (HTTP) usa Artisan::all().
+        $this->commands([
+            IeducarSetup::class,
+            IeducarInfantilPadrao::class,
+            IeducarAcessos::class,
+            IeducarMatriculas::class,
+            IeducarSequenciaEnturmacao::class,
+            IeducarCadastroMetadados::class,
+            IeducarSequenciaEnturmacaoRevisar::class,
+            IeducarEnsinoMedio::class,
+            IeducarEja::class,
+            IeducarContinuidadeLetiva::class,
+            IeducarIdadesReferencia::class,
+            IeducarAtividadesComplementaresFundamental::class,
+            IeducarSecretariaEscolarAmelia::class,
+            IeducarPreparacaoPedagogicaAmelia::class,
+            IeducarOrganizarRedeAmelia::class,
+            IeducarLimparSeriesSufixoAno::class,
+            IeducarRevisarCursosFluxo::class,
+        ]);
     }
 }
