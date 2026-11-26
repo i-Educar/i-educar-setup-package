@@ -1,78 +1,78 @@
 {
-    "name": "buriti/i-educar-setup-package",
-    "description": "Comandos ieducar:setup e ieducar:matriculas com perfis municipais (slug) para o i-Educar.",
-    "version": "1.8.0",
-    "type": "library",
-    "license": "GPL-2.0-or-later",
-    "keywords": [
-        "ieducar",
-        "setup",
-        "matriculas",
-        "buriti",
-        "idiario",
-        "laguna",
-        "2.12"
-    ],
-    "authors": [
-        {
-            "name": "Buriti"
-        }
-    ],
-    "require": {
-        "php": ">=8.3",
-        "illuminate/support": "^11.0|^12.0|^13.0"
-    },
-    "autoload": {
-        "files": [
-            "src/Legacy/compat/register_portabilis_tipo_boletim.php"
-        ],
-        "psr-4": {
-            "iEducar\\Packages\\BuritiSetup\\Database\\Seeders\\": "database/seeders/",
-            "iEducar\\Packages\\BuritiSetup\\Itamari\\": "src/cidades/01-itamari/",
-            "iEducar\\Packages\\BuritiSetup\\ItaparicaBa\\": "src/cidades/02-itaparica-ba/",
-            "iEducar\\Packages\\BuritiSetup\\FormosaDoRioPretoBa\\": "src/cidades/03-formosa-do-rio-preto-ba/",
-            "iEducar\\Packages\\BuritiSetup\\SaubaraBa\\": "src/cidades/04-saubara-ba/",
-            "iEducar\\Packages\\BuritiSetup\\CentralBa\\": "src/cidades/05-central-ba/",
-            "iEducar\\Packages\\BuritiSetup\\TanquinhoBa\\": "src/cidades/09-tanquinho-ba/",
-            "iEducar\\Packages\\BuritiSetup\\TaperoaBa\\": "src/cidades/12-taperoa-ba/",
-            "iEducar\\Packages\\BuritiSetup\\JaguaripeBa\\": "src/cidades/10-jaguaripe-ba/",
-            "iEducar\\Packages\\BuritiSetup\\AmeliaRodriguesBa\\": "src/cidades/11-amelia-rodrigues-ba/",
-            "iEducar\\Packages\\BuritiSetup\\MunizFerreiraBa\\": "src/cidades/13-muniz-ferreira-ba/",
-            "iEducar\\Packages\\BuritiSetup\\": "src/"
-        },
-        "classmap": [
-            "src/cidades/01-itamari",
-            "src/cidades/02-itaparica-ba",
-            "src/cidades/03-formosa-do-rio-preto-ba",
-            "src/cidades/04-saubara-ba",
-            "src/cidades/05-central-ba",
-            "src/cidades/09-tanquinho-ba",
-            "src/cidades/12-taperoa-ba",
-            "src/cidades/10-jaguaripe-ba",
-            "src/cidades/11-amelia-rodrigues-ba",
-            "src/cidades/13-muniz-ferreira-ba"
-        ]
-    },
-    "extra": {
-        "laravel": {
-            "providers": [
-                "iEducar\\Packages\\BuritiSetup\\Providers\\BuritiSetupServiceProvider"
-            ]
-        },
-        "ieducar": {
-            "compatible": [
-                "2.12"
-            ],
-            "min": "2.12.0",
-            "notes": "Alvo exclusivo i-Educar 2.12 (PHP ≥ 8.3, Illuminate ^11|^12|^13)."
-        },
-        "idiario": {
-            "compatible": true,
-            "via": "API i-Educar 2.12 + SSO (IdiarioPortal)",
-            "notes": "Compatível com Portabilis i-Diário no espelho Laguna; frequência/notas via sync do core."
-        }
-    },
-    "config": {
-        "sort-packages": true
+  "name": "buriti/i-educar-setup-package",
+  "description": "Comandos ieducar:setup e ieducar:matriculas com perfis municipais (slug) para o i-Educar.",
+  "version": "1.8.1",
+  "type": "library",
+  "license": "GPL-2.0-or-later",
+  "keywords": [
+    "ieducar",
+    "setup",
+    "matriculas",
+    "buriti",
+    "idiario",
+    "laguna",
+    "2.12"
+  ],
+  "authors": [
+    {
+      "name": "Buriti"
     }
+  ],
+  "require": {
+    "php": ">=8.3",
+    "illuminate/support": "^11.0|^12.0|^13.0"
+  },
+  "autoload": {
+    "files": [
+      "src/Legacy/compat/register_portabilis_tipo_boletim.php"
+    ],
+    "psr-4": {
+      "iEducar\\Packages\\BuritiSetup\\Database\\Seeders\\": "database/seeders/",
+      "iEducar\\Packages\\BuritiSetup\\Itamari\\": "src/cidades/01-itamari/",
+      "iEducar\\Packages\\BuritiSetup\\ItaparicaBa\\": "src/cidades/02-itaparica-ba/",
+      "iEducar\\Packages\\BuritiSetup\\FormosaDoRioPretoBa\\": "src/cidades/03-formosa-do-rio-preto-ba/",
+      "iEducar\\Packages\\BuritiSetup\\SaubaraBa\\": "src/cidades/04-saubara-ba/",
+      "iEducar\\Packages\\BuritiSetup\\CentralBa\\": "src/cidades/05-central-ba/",
+      "iEducar\\Packages\\BuritiSetup\\TanquinhoBa\\": "src/cidades/09-tanquinho-ba/",
+      "iEducar\\Packages\\BuritiSetup\\TaperoaBa\\": "src/cidades/12-taperoa-ba/",
+      "iEducar\\Packages\\BuritiSetup\\JaguaripeBa\\": "src/cidades/10-jaguaripe-ba/",
+      "iEducar\\Packages\\BuritiSetup\\AmeliaRodriguesBa\\": "src/cidades/11-amelia-rodrigues-ba/",
+      "iEducar\\Packages\\BuritiSetup\\MunizFerreiraBa\\": "src/cidades/13-muniz-ferreira-ba/",
+      "iEducar\\Packages\\BuritiSetup\\": "src/"
+    },
+    "classmap": [
+      "src/cidades/01-itamari",
+      "src/cidades/02-itaparica-ba",
+      "src/cidades/03-formosa-do-rio-preto-ba",
+      "src/cidades/04-saubara-ba",
+      "src/cidades/05-central-ba",
+      "src/cidades/09-tanquinho-ba",
+      "src/cidades/12-taperoa-ba",
+      "src/cidades/10-jaguaripe-ba",
+      "src/cidades/11-amelia-rodrigues-ba",
+      "src/cidades/13-muniz-ferreira-ba"
+    ]
+  },
+  "extra": {
+    "laravel": {
+      "providers": [
+        "iEducar\\Packages\\BuritiSetup\\Providers\\BuritiSetupServiceProvider"
+      ]
+    },
+    "ieducar": {
+      "compatible": [
+        "2.12"
+      ],
+      "min": "2.12.0",
+      "notes": "Alvo exclusivo i-Educar 2.12 (PHP ≥ 8.3, Illuminate ^11|^12|^13)."
+    },
+    "idiario": {
+      "compatible": true,
+      "via": "API i-Educar 2.12 + SSO (IdiarioPortal)",
+      "notes": "Compatível com Portabilis i-Diário no espelho Laguna; frequência/notas via sync do core."
+    }
+  },
+  "config": {
+    "sort-packages": true
+  }
 }
