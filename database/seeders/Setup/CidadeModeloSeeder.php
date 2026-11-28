@@ -88,6 +88,14 @@ class CidadeModeloSeeder extends Seeder
             ? LegacySchool::query()->whereKey($inep->cod_escola)->first()
             : null;
 
+        // Rede já povoada (ex.: Laguna) pode ter reutilizado o CNPJ modelo sem o INEP.
+        if ($escola === null) {
+            $org = LegacyOrganization::query()->where('cnpj', '99000000000191')->first();
+            if ($org !== null) {
+                $escola = LegacySchool::query()->where('ref_idpes', $org->getKey())->first();
+            }
+        }
+
         if ($escola !== null) {
             LegacyPerson::query()->whereKey($escola->ref_idpes)->update([
                 'nome' => self::ESCOLA,
@@ -95,12 +103,21 @@ class CidadeModeloSeeder extends Seeder
             ]);
             LegacyOrganization::query()->whereKey($escola->ref_idpes)->update([
                 'fantasia' => self::ESCOLA,
+                'cnpj' => '99000000000191',
             ]);
             $escola->update([
                 'ativo' => 1,
                 'ref_cod_instituicao' => $instituicaoId,
                 'sigla' => 'EMM',
             ]);
+            SchoolInep::query()->updateOrCreate(
+                ['cod_escola' => $escola->getKey()],
+                [
+                    'cod_escola_inep' => self::INEP,
+                    'nome_inep' => self::ESCOLA,
+                    'fonte' => 'CIDADE_MODELO',
+                ]
+            );
 
             return;
         }
