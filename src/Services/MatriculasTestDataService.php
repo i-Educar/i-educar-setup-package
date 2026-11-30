@@ -25,6 +25,71 @@ class MatriculasTestDataService
 {
     private const USUARIO_CAD = 1;
 
+    /** @var \Faker\Generator|null */
+    private $faker = null;
+
+    /**
+     * Faker opcional — em production (--no-dev) o helper fake() pode não existir.
+     *
+     * @return \Faker\Generator|object{randomFloat:callable,numberBetween:callable,randomElement:callable,firstName:callable,lastName:callable,dateTimeBetween:callable}
+     */
+    private function faker()
+    {
+        if ($this->faker !== null) {
+            return $this->faker;
+        }
+        if (class_exists(\Faker\Factory::class)) {
+            return $this->faker = \Faker\Factory::create('pt_BR');
+        }
+
+        // Fallback mínimo sem fakerphp (produção sem require-dev).
+        return $this->faker = new class
+        {
+            public function randomFloat(int $decimals, float $min, float $max): float
+            {
+                $scale = 10 ** $decimals;
+
+                return round(mt_rand((int) ($min * $scale), (int) ($max * $scale)) / $scale, $decimals);
+            }
+
+            public function numberBetween(int $min, int $max): int
+            {
+                return mt_rand($min, $max);
+            }
+
+            /** @param  list<mixed>  $arr */
+            public function randomElement(array $arr): mixed
+            {
+                return $arr[array_rand($arr)];
+            }
+
+            public function firstName(): string
+            {
+                $n = ['Ana', 'Bruno', 'Carla', 'Diego', 'Elena', 'Fábio', 'Gabriela', 'Henrique', 'Iris', 'João', 'Karen', 'Lucas', 'Marina', 'Nicolas', 'Olívia', 'Paulo', 'Rafaela', 'Samuel', 'Tatiana', 'Vinícius'];
+
+                return $n[array_rand($n)];
+            }
+
+            public function lastName(): string
+            {
+                $n = ['Silva', 'Santos', 'Oliveira', 'Souza', 'Rodrigues', 'Ferreira', 'Alves', 'Pereira', 'Lima', 'Gomes', 'Costa', 'Ribeiro', 'Martins', 'Carvalho', 'Rocha'];
+
+                return $n[array_rand($n)];
+            }
+
+            public function dateTimeBetween(string $start, string $end): \DateTimeInterface
+            {
+                $a = strtotime($start) ?: time();
+                $b = strtotime($end) ?: time();
+                if ($b < $a) {
+                    [$a, $b] = [$b, $a];
+                }
+
+                return (new \DateTimeImmutable)->setTimestamp(mt_rand($a, $b));
+            }
+        };
+    }
+
     /** Gera matrículas de teste apenas em anos sem matrículas (por escola). Use --force para ignorar. */
     public function getEscolasAnosVazios(bool $force = false): Collection
     {
@@ -132,7 +197,7 @@ class MatriculasTestDataService
 
             foreach ($disciplinas as $disciplina) {
                 foreach ($etapas as $etapa) {
-                    $nota = (string) fake()->randomFloat(1, 5, 10);
+                    $nota = (string) $this->faker()->randomFloat(1, 5, 10);
                     LegacyDisciplineScore::create([
                         'nota_aluno_id' => $notaAluno->id,
                         'componente_curricular_id' => $disciplina->id,
@@ -152,7 +217,7 @@ class MatriculasTestDataService
                 if ($tipoFalta == RegraAvaliacao_Model_TipoPresenca::GERAL) {
                     LegacyGeneralAbsence::create([
                         'falta_aluno_id' => $faltaAluno->id,
-                        'quantidade' => fake()->numberBetween(0, 5),
+                        'quantidade' => $this->faker()->numberBetween(0, 5),
                         'etapa' => (string) $etapa,
                     ]);
                 } else {
@@ -160,7 +225,7 @@ class MatriculasTestDataService
                         LegacyDisciplineAbsence::create([
                             'falta_aluno_id' => $faltaAluno->id,
                             'componente_curricular_id' => $disciplina->id,
-                            'quantidade' => fake()->numberBetween(0, 5),
+                            'quantidade' => $this->faker()->numberBetween(0, 5),
                             'etapa' => (string) $etapa,
                         ]);
                     }
@@ -213,8 +278,8 @@ class MatriculasTestDataService
 
     private function criarAluno(?int $religiaoId): ?LegacyStudent
     {
-        $nome = fake()->firstName() . ' ' . fake()->lastName();
-        $sexo = fake()->randomElement(['M', 'F']);
+        $nome = $this->faker()->firstName() . ' ' . $this->faker()->lastName();
+        $sexo = $this->faker()->randomElement(['M', 'F']);
 
         $person = LegacyPerson::create([
             'nome' => $nome,
@@ -225,8 +290,8 @@ class MatriculasTestDataService
             'operacao' => 'I',
         ]);
 
-        $anoNasc = now()->year - fake()->numberBetween(6, 17);
-        $dataNasc = fake()->dateTimeBetween("{$anoNasc}-01-01", "{$anoNasc}-12-31");
+        $anoNasc = now()->year - $this->faker()->numberBetween(6, 17);
+        $dataNasc = $this->faker()->dateTimeBetween("{$anoNasc}-01-01", "{$anoNasc}-12-31");
 
         LegacyIndividual::create([
             'idpes' => $person->idpes,
